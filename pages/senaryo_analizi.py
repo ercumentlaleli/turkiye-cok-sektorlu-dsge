@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from app_utils import BASELINE, LINE, decimals, fmt, macro_lines, sector_bar
+from app_utils import BASELINE, GROWTH_PANELS, LINE, add_growth, decimals, fmt, macro_lines, sector_bar
 import ms_model as M
 
 st.title("Senaryo analizi: modeli canlı çözün")
@@ -35,7 +35,7 @@ def solve_cached(key):
 def run(key, shock, norm):
     sol, p = solve_cached(key)
     z = M.summarize(M.irf(sol, p, shock, 17, norm))
-    macro = {"cpi": z["cpi_level"], "pi": z["pi"], "y": z["y"], "inv": z["inv"], "i": z["i"], "q": z["q"]}
+    macro = add_growth({"cpi": z["cpi_level"], "pi": z["pi"], "y": z["y"], "inv": z["inv"], "i": z["i"], "q": z["q"]})
     return z, macro, sol
 
 
@@ -93,7 +93,7 @@ if sol["n_stable"] != M.N:
     st.warning(f"Tekillik koşulu sağlanmıyor: {sol['n_stable']} kararlı kök / {M.N} değişken. Sonuçlar güvenilir değildir.")
 
 st.subheader(shock_lab)
-k = [("TÜFE düzeyi (%)", "cpi"), ("TÜFE enflasyonu (yıllık puan)", "pi"), ("GSYH (%)", "y"), ("Yatırım (%)", "inv"), ("Politika faizi (yıllık puan)", "i"), ("Reel kur (%)", "q")]
+k = [("TÜFE enfl. (yıllık)", "pi"), ("GSYH büyümesi (ç/ç)", "y_g"), ("Yatırım büyümesi (ç/ç)", "inv_g"), ("Politika faizi", "i"), ("Reel kur (%)", "q")]
 dd = decimals([ms[c][h] for _, c in k] + [mb[c][h] for _, c in k])
 cols = st.columns(len(k))
 for c, (lab, key) in zip(cols, k):
@@ -109,15 +109,16 @@ with left:
                     width="stretch")
 with right:
     st.markdown("**Makro tepkiler** (düz: senaryo, kesikli: temel)")
-    for fig in macro_lines([("Senaryo", ms, LINE, False), ("Temel", mb, BASELINE, True)], h_mark=h):
+    for fig in macro_lines([("Senaryo", ms, LINE, False), ("Temel", mb, BASELINE, True)], h_mark=h, panels=GROWTH_PANELS):
         st.plotly_chart(fig, width="stretch")
 
 cum_y_s, cum_y_b = float(np.sum(zs["y"][:8])), float(np.sum(zb["y"][:8]))
 c1, c2 = st.columns(2)
-c1.metric("8 çeyrek kümülatif GSYH etkisi (%)", fmt(cum_y_s), delta=fmt(cum_y_s - cum_y_b) + " temele göre", delta_color="off")
+g4_s, g4_b = float(np.mean(ms["y_g"][:4])), float(np.mean(mb["y_g"][:4]))
+c1.metric("İlk yıl ortalama çeyreklik GSYH büyümesi etkisi (puan)", fmt(g4_s), delta=fmt(g4_s - g4_b) + " temele göre", delta_color="off")
 if shock == "e_m" and abs(ms["cpi"][8]) > 1e-6:
     sr_s, sr_b = cum_y_s / ms["cpi"][8], cum_y_b / mb["cpi"][8]
-    c2.metric("Fedakârlık oranı (GSYH kaybı / TÜFE düşüşü, 8 çeyrek)", f"{sr_s:.2f}".replace(".", ","),
+    c2.metric("Fedakârlık oranı (8 çeyrekte kümülatif üretim kaybı / fiyat düşüşü)", f"{sr_s:.2f}".replace(".", ","),
               delta=f"{sr_s - sr_b:+.2f}".replace(".", ",") + " temele göre", delta_color="off")
 
 with st.expander("Parametre özeti"):
@@ -126,5 +127,5 @@ with st.expander("Parametre özeti"):
         "Temel": [f"{BASE_P['phi_pi']:.3f}", f"{BASE_P['rho_i']:.3f}", f"{BASE_P['phi_e']:.3f}", f"{BASE_P['phi_dy']:.3f}", "Açık", f"{THETA_AVG:.3f}"],
         "Senaryo": [f"{phi_pi:.3f}", f"{rho_i:.3f}", f"{phi_e:.3f}", f"{phi_dy:.3f}", "Açık" if network else "Kapalı", f"{float((M.C_DOM * theta).sum()):.3f}"]}),
         hide_index=True, width="stretch")
-st.caption("Not: Senaryo analizi, makro bloğun diğer parametrelerini 2006–2019 posterior ortalamalarında tutar. Parametre değişikliklerinin "
+st.caption("Ç/ç: önceki çeyreğe göre (yıllıklandırılmamış). GSYH ve yatırım büyüme oranındaki sapma olarak gösterilmektedir. Not: Senaryo analizi, makro bloğun diğer parametrelerini 2006–2019 posterior ortalamalarında tutar. Parametre değişikliklerinin "
            "beklentiler üzerinden etkisi modelde tam olarak yer alır (rasyonel beklentiler); ancak sonuçlar modelin varsayımlarına bağlıdır.")
