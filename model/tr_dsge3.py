@@ -83,7 +83,8 @@ BASE = dict(
     kc=20.0,      # kredi standartlarının (dış finansman priminin) kısıtlı firmaların kredi limitine etkisi
     th_n=0.5,     # kredi limitinde net servetin ağırlığı (kalan ağırlık teminat değeri qk + k)
     rho_L=0.5,    # kredi limitinin gecikmeli ayarlanması (Iacoviello-Guerrieri tipi borç limiti ataleti)
-    crd_flow=1,   # 1: kredi stoku yatırım akımıyla birikir (1-lam_b: anapara geri ödeme oranı); 0: v4 tanımı b* = QK - N
+    crd_flow=2,   # 2: karma kredi stoku = (1-om_c)*BGG borcu (QK - N) + om_c*kısıtlı firma kredisi (mod karşılaştırmasında en iyi);
+                  # 1: akım + kur değerlemesi; 0: v4 tanımı b* = QK - N
 )
 
 def shares(p):
