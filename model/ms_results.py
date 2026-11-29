@@ -44,14 +44,14 @@ fig.suptitle("Rejim değişkenli model: filtrelenmiş rejim olasılıkları (pos
 fig.tight_layout(rect=(0, 0, 1, 0.94)); fig.savefig("ms_1_rejim_olasiliklari.png", dpi=150); plt.close(fig)
 
 # rejime göre etki-tepkiler (rejimde kalındığı varsayımıyla; beklentiler rejim değişimini içerir)
-# Düzeyler yerine yıllık büyüme oranları: x_t − x_{t−4} (şok öncesi değerler sıfır). TÜFE için bu yıllık enflasyondur.
+# Düzeyler yerine çeyreklik büyüme oranları: x_t − x_{t−1} (önceki çeyreğe göre % değişim, yıllıklandırılmamış; şok öncesi değer sıfır).
 H = 21; LABS = ["Sistematik politika, normal fiyatlama", "Sistematik politika, yüksek enflasyon", "Oynak politika, normal fiyatlama", "Oynak politika, yüksek enflasyon"]
 COLS = [BLUE, ORANGE, AQUA, GRAY]
 SH = [("e_m", "Faiz +1 puan"), ("e_rstar", "Kur primi: TL reel %1 değer kaybı"), ("e_oil", "Brent +%10")]
-VS = [("cpi", "TÜFE yıllık enflasyon (puan)"), ("y", "GSYH yıllık büyüme (puan)"), ("inv", "Yatırım yıllık büyüme (puan)")]
+VS = [("cpi", "TÜFE çeyreklik enflasyon (puan)"), ("y", "GSYH çeyreklik büyüme (puan)"), ("inv", "Yatırım çeyreklik büyüme (puan)")]
 IX = MS.IX
-def yoy(x):   # düzey sapması -> yıllık büyüme sapması
-    lag = np.concatenate([np.zeros(x.shape[:-1] + (4,)), x[..., :-4]], axis=-1); return x - lag
+def yoy(x):   # düzey sapması -> önceki çeyreğe göre büyüme sapması
+    return np.diff(x, prepend=0.0)
 store = {s: {r: [] for r in range(MS.S)} for s, _ in SH}
 for th in sel[:100]:
     plist, Pi, d = E.regime_params(th); sol = MS.solve_ms(plist, Pi)
@@ -81,7 +81,7 @@ for i, (sh, sl) in enumerate(SH):
         ax.set_xlim(0, H - 1); ax.set_xticks([0, 4, 8, 12, 16, 20])
         if i == 2: ax.set_xlabel("Çeyrek")
 axes[0, 0].legend(frameon=False, fontsize=7.5, labelcolor=INK2)
-fig.suptitle("Rejime göre etki-tepkiler: yıllık büyüme oranları (posterior medyan; ajanlar rejim değişimini beklentilerine yansıtır)",
+fig.suptitle("Rejime göre etki-tepkiler: önceki çeyreğe göre büyüme oranları (posterior medyan)",
              x=0.01, ha="left", fontsize=11, color=INK, fontweight="bold")
 fig.tight_layout(rect=(0, 0, 1, 0.95)); fig.savefig("ms_2_rejim_irf.png", dpi=150); plt.close(fig)
 
