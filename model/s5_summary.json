@@ -1,207 +1,207 @@
 {
  "karsi_olgusal": {
   "e_m|base": {
-   "cpi_h4": -0.951,
-   "cpi_h8": -1.271,
-   "cpi_h16": -1.505,
-   "y_cum8": -3.053,
-   "pi_peak": -1.041
+   "cpi_h4": -0.933,
+   "cpi_h8": -1.196,
+   "cpi_h16": -1.352,
+   "y_cum8": -3.144,
+   "pi_peak": -1.071
   },
   "e_m|nonet": {
-   "cpi_h4": -0.925,
-   "cpi_h8": -1.252,
-   "cpi_h16": -1.488,
-   "y_cum8": -3.091,
-   "pi_peak": -1.008
+   "cpi_h4": -0.904,
+   "cpi_h8": -1.175,
+   "cpi_h16": -1.335,
+   "y_cum8": -3.188,
+   "pi_peak": -1.034
   },
   "e_m|homog": {
-   "cpi_h4": -1.002,
-   "cpi_h8": -1.276,
-   "cpi_h16": -1.415,
-   "y_cum8": -2.019,
-   "pi_peak": -1.038
+   "cpi_h4": -1.01,
+   "cpi_h8": -1.246,
+   "cpi_h16": -1.319,
+   "y_cum8": -2.145,
+   "pi_peak": -1.077
   },
   "e_m|nonet_homog": {
-   "cpi_h4": -1.009,
-   "cpi_h8": -1.281,
-   "cpi_h16": -1.417,
-   "y_cum8": -1.97,
-   "pi_peak": -1.044
+   "cpi_h4": -1.017,
+   "cpi_h8": -1.253,
+   "cpi_h16": -1.322,
+   "y_cum8": -2.097,
+   "pi_peak": -1.083
   },
   "e_rstar|base": {
-   "cpi_h4": 0.242,
-   "cpi_h8": 0.271,
-   "cpi_h16": 0.358,
-   "y_cum8": -0.276,
-   "pi_peak": 0.439
+   "cpi_h4": 0.257,
+   "cpi_h8": 0.305,
+   "cpi_h16": 0.403,
+   "y_cum8": -0.259,
+   "pi_peak": 0.457
   },
   "e_rstar|nonet": {
-   "cpi_h4": 0.232,
-   "cpi_h8": 0.264,
-   "cpi_h16": 0.351,
-   "y_cum8": -0.226,
-   "pi_peak": 0.425
+   "cpi_h4": 0.246,
+   "cpi_h8": 0.296,
+   "cpi_h16": 0.394,
+   "y_cum8": -0.206,
+   "pi_peak": 0.443
   },
   "e_rstar|homog": {
-   "cpi_h4": 0.226,
-   "cpi_h8": 0.251,
-   "cpi_h16": 0.322,
+   "cpi_h4": 0.241,
+   "cpi_h8": 0.285,
+   "cpi_h16": 0.37,
    "y_cum8": -0.314,
-   "pi_peak": 0.366
+   "pi_peak": 0.383
   },
   "e_rstar|nonet_homog": {
-   "cpi_h4": 0.222,
-   "cpi_h8": 0.246,
-   "cpi_h16": 0.317,
+   "cpi_h4": 0.236,
+   "cpi_h8": 0.28,
+   "cpi_h16": 0.364,
    "y_cum8": -0.282,
-   "pi_peak": 0.362
+   "pi_peak": 0.379
   },
   "e_oil|base": {
-   "cpi_h4": 0.226,
-   "cpi_h8": 0.122,
-   "cpi_h16": 0.101,
-   "y_cum8": -0.992,
-   "pi_peak": 0.965
+   "cpi_h4": 0.245,
+   "cpi_h8": 0.158,
+   "cpi_h16": 0.146,
+   "y_cum8": -0.965,
+   "pi_peak": 0.982
   },
   "e_oil|nonet": {
-   "cpi_h4": 0.203,
-   "cpi_h8": 0.114,
-   "cpi_h16": 0.106,
-   "y_cum8": -0.807,
-   "pi_peak": 0.931
+   "cpi_h4": 0.22,
+   "cpi_h8": 0.146,
+   "cpi_h16": 0.144,
+   "y_cum8": -0.779,
+   "pi_peak": 0.947
   },
   "e_oil|homog": {
-   "cpi_h4": 0.188,
-   "cpi_h8": 0.104,
-   "cpi_h16": 0.08,
-   "y_cum8": -0.811,
-   "pi_peak": 0.507
+   "cpi_h4": 0.208,
+   "cpi_h8": 0.14,
+   "cpi_h16": 0.12,
+   "y_cum8": -0.802,
+   "pi_peak": 0.527
   },
   "e_oil|nonet_homog": {
-   "cpi_h4": 0.176,
-   "cpi_h8": 0.1,
-   "cpi_h16": 0.086,
-   "y_cum8": -0.674,
-   "pi_peak": 0.493
+   "cpi_h4": 0.195,
+   "cpi_h8": 0.132,
+   "cpi_h16": 0.121,
+   "y_cum8": -0.665,
+   "pi_peak": 0.512
   }
  },
  "dogrulama": {
   "e_m": {
-   "spearman": 0.33,
-   "p": 0.156,
-   "pearson": 0.44,
-   "ms_ort": -0.89,
+   "spearman": 0.32,
+   "p": 0.162,
+   "pearson": 0.46,
+   "ms_ort": -0.88,
    "ssk_ort": -1.6
   },
   "e_oil": {
-   "spearman": 0.65,
+   "spearman": 0.64,
    "p": 0.002,
    "pearson": 0.84,
-   "ms_ort": 0.3,
+   "ms_ort": 0.32,
    "ssk_ort": 0.36
   }
  },
  "sektorel_top": {
   "C10-12": {
    "ad": "Gıda-içecek-tütün",
-   "cpi_h4": 0.0191,
-   "cpi_h4_agyok": 0.0203,
-   "dogrudan": 0.0159,
-   "ag_carpani": 1.2004,
-   "gsyh_cum8": -0.0835,
+   "cpi_h4": 0.0197,
+   "cpi_h4_agyok": 0.021,
+   "dogrudan": 0.016,
+   "ag_carpani": 1.2315,
+   "gsyh_cum8": -0.089,
    "tuketim_payi": 0.1308,
    "theta": 0.605
   },
   "A": {
    "ad": "Tarım",
-   "cpi_h4": 0.0149,
-   "cpi_h4_agyok": 0.0096,
+   "cpi_h4": 0.0154,
+   "cpi_h4_agyok": 0.0099,
    "dogrudan": 0.0067,
-   "ag_carpani": 2.2394,
-   "gsyh_cum8": -0.0663,
+   "ag_carpani": 2.2939,
+   "gsyh_cum8": -0.0711,
    "tuketim_payi": 0.0608,
    "theta": 0.467
   },
   "D35": {
    "ad": "Elektrik-gaz",
-   "cpi_h4": 0.0139,
-   "cpi_h4_agyok": 0.0072,
+   "cpi_h4": 0.0145,
+   "cpi_h4_agyok": 0.0074,
    "dogrudan": 0.0101,
-   "ag_carpani": 1.3879,
-   "gsyh_cum8": -0.065,
+   "ag_carpani": 1.4416,
+   "gsyh_cum8": -0.0684,
    "tuketim_payi": 0.0452,
    "theta": 0.544
   },
   "G": {
    "ad": "Ticaret",
-   "cpi_h4": 0.0111,
-   "cpi_h4_agyok": 0.0114,
-   "dogrudan": 0.0096,
-   "ag_carpani": 1.1615,
-   "gsyh_cum8": -0.0627,
+   "cpi_h4": 0.0119,
+   "cpi_h4_agyok": 0.0122,
+   "dogrudan": 0.0097,
+   "ag_carpani": 1.2206,
+   "gsyh_cum8": -0.0644,
    "tuketim_payi": 0.1491,
    "theta": 0.82
   },
   "C13-15": {
    "ad": "Tekstil-giyim-deri",
-   "cpi_h4": 0.0103,
-   "cpi_h4_agyok": 0.0095,
+   "cpi_h4": 0.0106,
+   "cpi_h4_agyok": 0.0098,
    "dogrudan": 0.0084,
-   "ag_carpani": 1.2321,
-   "gsyh_cum8": -0.0466,
+   "ag_carpani": 1.2614,
+   "gsyh_cum8": -0.0505,
    "tuketim_payi": 0.0599,
    "theta": 0.468
   },
   "I": {
    "ad": "Konaklama-yiyecek",
-   "cpi_h4": 0.0091,
-   "cpi_h4_agyok": 0.0115,
+   "cpi_h4": 0.0095,
+   "cpi_h4_agyok": 0.0121,
    "dogrudan": 0.009,
-   "ag_carpani": 1.0171,
-   "gsyh_cum8": -0.0426,
+   "ag_carpani": 1.0549,
+   "gsyh_cum8": -0.0446,
    "tuketim_payi": 0.1003,
    "theta": 0.748
   },
   "H": {
    "ad": "Ulaştırma",
-   "cpi_h4": 0.0056,
-   "cpi_h4_agyok": 0.0058,
-   "dogrudan": 0.0055,
-   "ag_carpani": 1.011,
-   "gsyh_cum8": -0.0362,
+   "cpi_h4": 0.0061,
+   "cpi_h4_agyok": 0.0062,
+   "dogrudan": 0.0056,
+   "ag_carpani": 1.0837,
+   "gsyh_cum8": -0.0368,
    "tuketim_payi": 0.0929,
    "theta": 0.844
   },
   "L": {
    "ad": "Gayrimenkul",
-   "cpi_h4": 0.0036,
-   "cpi_h4_agyok": 0.0044,
-   "dogrudan": 0.0042,
-   "ag_carpani": 0.8635,
-   "gsyh_cum8": -0.0248,
+   "cpi_h4": 0.004,
+   "cpi_h4_agyok": 0.0048,
+   "dogrudan": 0.0043,
+   "ag_carpani": 0.9306,
+   "gsyh_cum8": -0.0252,
    "tuketim_payi": 0.101,
    "theta": 0.875
   },
   "C19": {
    "ad": "Rafine petrol",
    "cpi_h4": 0.0031,
-   "cpi_h4_agyok": 0.0034,
+   "cpi_h4_agyok": 0.0035,
    "dogrudan": 0.0016,
-   "ag_carpani": 1.9677,
-   "gsyh_cum8": -0.017,
+   "ag_carpani": 2.0062,
+   "gsyh_cum8": -0.0188,
    "tuketim_payi": 0.0235,
    "theta": 0.163
   },
   "OQ": {
    "ad": "Kamu-eğitim-sağlık",
-   "cpi_h4": 0.0021,
-   "cpi_h4_agyok": 0.0025,
+   "cpi_h4": 0.0023,
+   "cpi_h4_agyok": 0.0027,
    "dogrudan": 0.0022,
-   "ag_carpani": 0.9601,
-   "gsyh_cum8": -0.0119,
+   "ag_carpani": 1.0183,
+   "gsyh_cum8": -0.0122,
    "tuketim_payi": 0.0342,
    "theta": 0.825
   }
  },
- "ag_payi_ortalama": 0.16
+ "ag_payi_ortalama": 0.19
 }
