@@ -33,7 +33,7 @@ if __name__ == "__main__":
     names = list(pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).index)
     d4 = irfs("s1_posterior_table.csv", draws=np.load(MODEL_DIR / "s1_draws.npy"), names=names)
     v3 = irfs("s1_posterior_table_v3.csv", V3_OFF)[0]
-    fig, axes = plt.subplots(1, 5, figsize=(15, 3.4)); hh = np.arange(H); summ = {}
+    fig, axg = plt.subplots(2, 3, figsize=(11, 6.6)); axes = axg.flat; hh = np.arange(H); summ = {}
     for ax, (lk, mk, lab) in zip(axes, PAN):
         b, se = np.array(LP[lk]["b"]), np.array(LP[lk]["se"])
         ax.fill_between(hh, b - 1.645 * se, b + 1.645 * se, color="#898781", alpha=0.18, lw=0)
@@ -45,9 +45,9 @@ if __name__ == "__main__":
         ax.axhline(0, color="#898781", lw=0.8); ax.set_title(lab, loc="left", fontsize=10); ax.set_xticks([0, 2, 4, 6, 8])
         ax.set_xlabel("Çeyrek")
         summ[lk] = {"lp": b.round(2).tolist(), "v4": q[1].round(2).tolist(), "v3": np.round(v3[mk], 2).tolist()}
-    axes[0].legend(frameon=False, fontsize=8)
-    fig.suptitle("Faiz +1 puan şoku: model ve LP-IV tepkileri (2006Ç1–2019Ç4; gri: LP-IV %90 bandı)", x=0.01, ha="left",
+    h_, l_ = axg[0, 0].get_legend_handles_labels(); axg[1, 2].axis("off"); axg[1, 2].legend(h_, l_, frameon=False, fontsize=10, loc="center")
+    fig.suptitle("Faiz +1 puan şoku: model ve LP-IV tepkileri\n(2006Ç1–2019Ç4; gri: LP-IV %90 bandı)", x=0.01, ha="left",
                  fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.9)); fig.savefig(MODEL_DIR / "lp_fit.png", dpi=150)
+    fig.tight_layout(rect=(0, 0, 1, 0.94)); fig.savefig(MODEL_DIR / "lp_fit.png", dpi=150)
     json.dump(summ, open(MODEL_DIR / "lp_fit.json", "w"), indent=1)
     for k, v in summ.items(): print(k, v)

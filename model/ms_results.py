@@ -11,7 +11,7 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.edgec
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
 
 E = MS.MSEstimator()
-BURN = 4000
+BURN = 8000   # ilk 8.000 çekiliş atılır (mod içi yavaş karışma)
 files = sorted(glob.glob("ms_chain*.npy"))
 if files:
     np.save("ms_draws.npy", np.stack([np.load(f)[BURN::5] for f in files]))   # inceltilmiş çekilişler (zincir x çekiliş x param)
