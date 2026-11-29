@@ -1,0 +1,53 @@
+"""
+v4 (borçlu tarafı kredi kanalı + gecikmeler) ile v3 modelinin para politikası etki-tepkilerinin LP-IV tepkileriyle karşılaştırılması.
+Çıktı: lp_fit.png, lp_fit.json
+"""
+from pathlib import Path
+import json
+import numpy as np, pandas as pd, matplotlib
+matplotlib.use("Agg"); import matplotlib.pyplot as plt
+import tr_dsge3 as M
+from dsge_est import Solver, mp_irf, IX
+MODEL_DIR = Path(__file__).resolve().parent
+H = 9
+LP = json.load(open(MODEL_DIR / "lp_bank.json", encoding="utf-8"))
+PAN = [("gdp", "y", "GSYH (%)"), ("inv", "inv", "Reel yatırım (%)"), ("credit", "bl", "Reel kredi (%)"),
+       ("blts_std", "blts", "Kredi standartları (net %)"), ("spread", "spread_a", "Kredi faizi farkı (yıllık puan)")]
+V3_OFF = dict(lag_inv=0, rho_spr=0.0, nu_e=0.0, lam_b=0.0, rho_tt=0.0)
+
+def irfs(table, extra=None, draws=None, names=None, n=200, seed=3):
+    base = dict(M.BASE); base.update(pd.read_csv(MODEL_DIR / table, index_col=0).post_mean.to_dict()); base.update(extra or {})
+    out = []
+    thetas = [None]
+    if draws is not None:
+        rng = np.random.default_rng(seed); thetas = draws[rng.choice(len(draws), min(n, len(draws)), replace=False)]
+    for th in thetas:
+        p = dict(base)
+        if th is not None: p.update(dict(zip(names, th)))
+        sol = Solver().solve(p)
+        if sol is None: continue
+        out.append(mp_irf(*sol, p, H))
+    return out
+
+if __name__ == "__main__":
+    names = list(pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).index)
+    d4 = irfs("s1_posterior_table.csv", draws=np.load(MODEL_DIR / "s1_draws.npy"), names=names)
+    v3 = irfs("s1_posterior_table_v3.csv", V3_OFF)[0]
+    fig, axes = plt.subplots(1, 5, figsize=(15, 3.4)); hh = np.arange(H); summ = {}
+    for ax, (lk, mk, lab) in zip(axes, PAN):
+        b, se = np.array(LP[lk]["b"]), np.array(LP[lk]["se"])
+        ax.fill_between(hh, b - 1.645 * se, b + 1.645 * se, color="#898781", alpha=0.18, lw=0)
+        ax.plot(hh, b, color="#52514e", lw=2, ls="--", label="LP-IV (veri)")
+        m4 = np.array([o[mk] for o in d4]); q = np.percentile(m4, [16, 50, 84], 0)
+        ax.fill_between(hh, q[0], q[2], color="#2a78d6", alpha=0.25, lw=0)
+        ax.plot(hh, q[1], color="#2a78d6", lw=2, label="v4 model (%68 bant)")
+        ax.plot(hh, v3[mk], color="#eb6834", lw=1.6, label="v3 model")
+        ax.axhline(0, color="#898781", lw=0.8); ax.set_title(lab, loc="left", fontsize=10); ax.set_xticks([0, 2, 4, 6, 8])
+        ax.set_xlabel("Çeyrek")
+        summ[lk] = {"lp": b.round(2).tolist(), "v4": q[1].round(2).tolist(), "v3": np.round(v3[mk], 2).tolist()}
+    axes[0].legend(frameon=False, fontsize=8)
+    fig.suptitle("Faiz +1 puan şoku: model ve LP-IV tepkileri (2006Ç1–2019Ç4; gri: LP-IV %90 bandı)", x=0.01, ha="left",
+                 fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.9)); fig.savefig(MODEL_DIR / "lp_fit.png", dpi=150)
+    json.dump(summ, open(MODEL_DIR / "lp_fit.json", "w"), indent=1)
+    for k, v in summ.items(): print(k, v)

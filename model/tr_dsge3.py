@@ -26,7 +26,7 @@ import scipy.linalg as la
 
 VARS = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "mc", "w",
         "nx", "nfa", "rr",
-        "inv", "k", "l", "rk", "qk", "rke", "n", "spr",
+        "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "tt",
         "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
 SHOCKS = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
 IX = {v: k for k, v in enumerate(VARS)}
@@ -71,6 +71,13 @@ BASE = dict(
     KN=2.0,       # durağan durum kaldıracı K/N
     rho_mu=0.70,  # yatırım etkinliği şoku kalıcılığı
     phi_fx=0.40,  # firma borcunun döviz cinsi payı (tahmin edilir)
+    # --- v4: borçlu tarafı kredi kanalı (LP-IV banka kanalı testine dayanır; 0 değerleri v3'ü verir)
+    rho_spr=0.0,  # dış finansman priminin (kredi koşullarının) gecikmeli ayarlanması
+    nu_e=0.0,     # primin beklenen faaliyete (E_t y_{t+1}) duyarlılığı: bankalar beklentiler kötüleşince standartları sıkılaştırır
+    lam_b=0.0,    # kredi stokunun yavaş ayarlanması (çok dönemli kredi sözleşmeleri / kısmi yeniden finansman)
+    lag_inv=1,    # 1: yatırım bir çeyrek önceden planlanır (Christiano-Eichenbaum-Evans 2005 zamanlaması)
+    rho_tt=0.0,   # dış ticaret hacminin göreli fiyatlara gecikmeli uyumu (kısa dönem ikame esnekliği düşük)
+    kb=40.0,      # kredi standartları anketi (net %) ile dış finansman primi (çeyreklik puan) arasındaki ölçek
 )
 
 def shares(p):
@@ -137,8 +144,10 @@ def build(p):
     # 11 Mal piyasası dengesi
     #    yurt içi talep = cy*c + iy*inv
     iy, cy, vpi = shares(p)
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("s", 0): -al * et * (2 - al),
-        ("psi", 0): -al * et, ("ystar", 0): -al})
+    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("tt", 0): -al * et, ("ystar", 0): -al})
+    # ticarete yön veren göreli fiyat (v4): tt = rho_tt*tt(-1) + (1-rho_tt)*[(2-alpha)*s + psi]
+    rt = p.get("rho_tt", 0.0)
+    eq({("tt", 0): 1, ("tt", -1): -rt, ("s", 0): -(1 - rt) * (2 - al), ("psi", 0): -(1 - rt)})
     # 12 Taylor kuralı
     eq({("i", 0): 1, ("i", -1): -p["rho_i"], ("pi", 0): -(1 - p["rho_i"]) * p["phi_pi"],
         ("y", 0): -(1 - p["rho_i"]) * (p["phi_y"] + p.get("phi_dy", 0.0)), ("y", -1): (1 - p["rho_i"]) * p.get("phi_dy", 0.0),
@@ -159,14 +168,24 @@ def build(p):
     # sermaye birikimi (mu: yatırım etkinliği şoku)
     eq({("k", 0): 1, ("k", -1): -(1 - dk), ("inv", 0): -dk, ("mu", 0): -dk * (1 + b) * Sk})
     # yatırım Euler denklemi (Tobin q; yatırım malının TÜFE'ye göre göreli fiyatı = (aI - alpha)*s)
-    eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
-        ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+    if p.get("lag_inv", 0):
+        # v4: yatırım bir çeyrek önceden planlanır. xinv_t = inv_{t+1}; Euler denklemi t+1 için t bilgisiyle yazılır.
+        eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
+            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
+        eq({("inv", 0): 1, ("xinv", -1): -1})
+    else:
+        eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
+            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+        eq({("xinv", 0): 1, ("inv", 1): -1})
     # sermayenin gerçekleşen reel getirisi (TÜFE cinsinden): rke = varpi*(rk - alpha*s) + (1-varpi)*qk - qk(-1)
     eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * al, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     # beklenen getiri = reel borçlanma faizi (politika faizi + ülke primi geçişi) + dış finansman primi
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
-    # dış finansman primi kaldıraca bağlı: spr = nu*(qk + k - n)
-    eq({("spr", 0): 1, ("qk", 0): -p["nu"], ("k", 0): -p["nu"], ("n", 0): p["nu"]})
+    # dış finansman primi kaldıraca ve beklenen faaliyete bağlı, gecikmeli ayarlanır (v4):
+    #   spr = rho_spr*spr(-1) + (1-rho_spr)*[nu*(qk + k - n) - nu_e*E_t y_{t+1}]
+    rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)
+    eq({("spr", 0): 1, ("spr", -1): -rs, ("qk", 0): -(1 - rs) * p["nu"], ("k", 0): -(1 - rs) * p["nu"],
+        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne})
     ge, KN = p["gam_e"], p["KN"]
     # girişimci net serveti (e_nw: net servet şoku). Borcun phi_fx kadarı döviz cinsidir: döviz borcunun gerçekleşen reel
     # maliyeti dış faiz + ülke primi + gerçekleşen reel değer kaybıdır (Céspedes-Chang-Velasco 2004); UIP nedeniyle ex ante
@@ -176,6 +195,10 @@ def build(p):
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
         ("q", 0): ge * (KN - 1) * fx, ("q", -1): -ge * (KN - 1) * fx,
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
+    # kredi stoku (v4): hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
+    lb = p.get("lam_b", 0.0)
+    eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
+        ("n", 0): (1 - lb) / (KN - 1)})
     # 16-24 Dışsal AR(1) süreçler
     for v, s_ in zip(["a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"], SHOCKS):
         eq({(v, 0): 1, (v, -1): -p["rho_" + v]}, {s_: -1})

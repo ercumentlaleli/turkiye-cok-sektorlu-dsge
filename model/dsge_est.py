@@ -14,6 +14,7 @@ sys.path.insert(0, str(MODEL_DIR))
 import tr_dsge3 as M   # v3: yatırım + finansal hızlandırıcı
 
 VARS, SHOCKS, IX, build = M.VARS, M.SHOCKS, M.IX, M.build
+IRF_WEIGHT = 1.0   # v4: LP-IV etki-tepki hedeflerinin ağırlığı (0 = yalnızca olabilirlik)
 SX = {s: k for k, s in enumerate(SHOCKS)}
 N = len(VARS)
 
@@ -24,14 +25,16 @@ OBS = [  # (ad, tür, model değişkeni)
     ("dinv", "diff", "inv"), ("spread", "spread", None),   # spread = spr + zeta*prem (firma kredi faizi - politika faizi)
     ("dcred", "credit", None),   # finans dışı özel sektör kredisi/GSYH büyümesi = Δ(b - y), b = girişimci borcu (BIS)
     ("exp4", "expect", None),    # 12 ay sonrası TÜFE beklentisi (PKA, 2013 sonrası) = E_t Σ_{j=1..4} π_{t+j}
-    ("dprod", "prod", None)]     # sanayi, çalışılan saat başına üretim büyümesi (TÜİK, 2009 sonrası) = Δ(y - l)
+    ("dprod", "prod", None),     # sanayi, çalışılan saat başına üretim büyümesi (TÜİK, 2009 sonrası) = Δ(y - l)
+    ("blts", "blts", None)]      # v4: işletme kredisi standartları (TCMB Banka Kredileri Eğilim Anketi, net %) = -kb*spr
 # Not: İstihdam büyümesi ("dl", "diff", "l") denendi; istihdamın GSYH ile zayıf birlikte hareketi (kayıt dışılık, tarım,
 # demografik trend) işsizlik/emek tutma kanalı olmayan modelde GSYH dalgalanmasının %82'sini verimlilik şokuna yüklediği
 # için kullanılmamıştır. Verimlilik şoku bunun yerine sanayide çalışılan saat başına üretimle tanımlanır.
 OBSN = [o[0] for o in OBS]
 ME_SHARE = {"dy": 0.10, "dc": 0.10, "ystar": 0.10, "dinv": 0.10, "spread": 0.10,
             "dcred": 0.20,   # döviz cinsi kredilerin kur kaynaklı yeniden değerlemesi modelde yok -> daha büyük ölçüm hatası
-            "exp4": 0.10, "dl": 0.10, "dprod": 0.30}   # sabit ölçüm hatası (veri varyansı payı)
+            "exp4": 0.10, "dl": 0.10, "dprod": 0.30,
+            "blts": 0.30}   # anket: örneklem ve yanıt gürültüsü   # sabit ölçüm hatası (veri varyansı payı)
 
 def load_obs(start, end):
     d = pd.read_csv(f"{MODEL_DIR}/data/evds_raw.csv", index_col=0)
@@ -44,7 +47,8 @@ def load_obs(start, end):
         "dq": -100 * np.log(d["reer"]).diff(), "doil": 100 * np.log(d["brent"]).diff(),
         "ystar": d["cli_eu4"] - 100, "dinv": 100 * np.log(d["inv"]).diff(),
         "spread": (d["loan_rate"] - rate) / 4, "dcred": 100 * np.log(d["credit_gdp"]).diff(),
-        "exp4": 100 * np.log(1 + d["exp12_cpi"] / 100), "dl": 100 * np.log(d["employment"]).diff()}, index=d.index)
+        "exp4": 100 * np.log(1 + d["exp12_cpi"] / 100), "dl": 100 * np.log(d["employment"]).diff(),
+        "blts": d["blts_std"]}, index=d.index)
     obs.loc["2014Q1", "dl"] = np.nan   # TÜİK 2014 yöntem revizyonu kaynaklı düzey kırılması
     g = 100 * np.log(d["ind_prod_hour"]).diff()                 # mevsimsellikten arındırılmamış -> çeyrek ortalamaları çıkarılır
     q_ = pd.Series([int(i_[-1]) for i_ in g.index], index=g.index)
@@ -92,7 +96,29 @@ def default_priors():
         ("sd_mu", 0.5, "invg", 0.5, 4.0), ("sd_nw", 0.5, "invg", 0.5, 4.0),
         # döviz cinsi borç payı; verimlilik şoku (saat başına verimlilik gözleniyor)
         ("phi_fx", 0.4, "beta", 0.4, 0.1), ("rho_a", 0.7, "beta", 0.7, 0.1), ("sd_a", 0.5, "invg", 0.5, 4.0),
+        # v4: borçlu tarafı kredi kanalı ve gecikmeler
+        ("rho_spr", 0.5, "beta", 0.5, 0.2), ("nu_e", 0.05, "gamma", 0.05, 0.03), ("lam_b", 0.8, "beta", 0.8, 0.1),
+        ("kb", 40.0, "gamma", 40.0, 20.0), ("rho_tt", 0.5, "beta", 0.5, 0.2),
     ]
+
+# ------------------------------------------------------------------ v4: LP-IV etki-tepki hedefleri (endojen önsel)
+# Para politikası şokuna LP-IV tepkileri (lp_bank.py, 2006Ç1–2019Ç4): model etki-tepkileri bu tepkilere standart hatalarıyla
+# ağırlıklandırılmış uzaklık cezası ile çekilir (Christiano-Trabandt-Walentin 2011 "endojen önsel" yaklaşımı). Ufuklar seyrek
+# seçilir (0,2,4,6,8) çünkü LP tahminleri ufuklar arasında yüksek korelasyonludur.
+IRF_H = [0, 2, 4, 6, 8]
+IRF_VARS = {"gdp": "y", "inv": "inv", "credit": "bl", "blts_std": "blts", "spread": "spread_a"}
+
+def load_irf_target():
+    t = json.load(open(MODEL_DIR / "lp_bank.json", encoding="utf-8"))
+    return {k: (np.array(t[k]["b"])[IRF_H], np.array(t[k]["se"])[IRF_H]) for k in IRF_VARS}
+
+def mp_irf(P, Q, p, H=9):
+    """Faiz şokuna model tepkileri; politika faizi etki anında yıllık +1 puan."""
+    z = np.zeros((H, N)); z[0] = Q[:, SX["e_m"]]
+    for t in range(1, H): z[t] = P @ z[t - 1]
+    z = z * 0.25 / z[0, IX["i"]]
+    return {"y": z[:, IX["y"]], "inv": z[:, IX["inv"]], "bl": z[:, IX["bl"]],
+            "blts": -p.get("kb", 40.0) * z[:, IX["spr"]], "spread_a": 4 * (z[:, IX["spr"]] + p["zeta"] * z[:, IX["prem"]])}
 
 # ------------------------------------------------------------------ çözüm
 class Solver:
@@ -117,7 +143,7 @@ class Solver:
 
 # ------------------------------------------------------------------ tahminci
 class Estimator:
-    def __init__(self, start, end, priors=None, fixed=None, base=None):
+    def __init__(self, start, end, priors=None, fixed=None, base=None, irf_weight=None):
         self.Ydf, self.means = load_obs(start, end)
         self.Y = self.Ydf[OBSN].values
         self.priors = priors or default_priors()
@@ -126,6 +152,16 @@ class Estimator:
         self.solver = Solver()
         v = np.nanvar(self.Y, axis=0)
         self.H = np.diag([ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(OBSN)]) + 1e-8 * np.eye(len(OBSN))
+        self.irf_weight = IRF_WEIGHT if irf_weight is None else irf_weight
+        self.irf_target = load_irf_target() if self.irf_weight > 0 else None
+        self._last = None
+
+    def irf_penalty(self, P, Q, p):
+        if self.irf_target is None: return 0.0
+        m = mp_irf(P, Q, p); pen = 0.0
+        for k, mv in IRF_VARS.items():
+            b, se = self.irf_target[k]; pen += np.sum(((m[mv][IRF_H] - b) / se) ** 2)
+        return -0.5 * self.irf_weight * pen
 
     def params(self, theta):
         p = dict(self.base); p.update(dict(zip(self.names, theta))); return p
@@ -140,7 +176,7 @@ class Estimator:
     def state_space(self, theta):
         p = self.params(theta); sol = self.solver.solve(p)
         if sol is None: return None
-        P, Q = sol
+        P, Q = sol; self._last = (P, Q, p)
         sds = np.array([p["sd_" + s[2:]] for s in SHOCKS])
         T = np.zeros((2 * N, 2 * N)); T[:N, :N] = P; T[N:, :N] = np.eye(N)
         R = np.zeros((2 * N, len(SHOCKS))); R[:N] = Q * sds
@@ -150,11 +186,12 @@ class Estimator:
         for k, (_, kind, v) in enumerate(OBS):
             if kind == "spread":
                 Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]; continue
-            if kind == "credit":   # b = KN/(KN-1)*(qk+k) - 1/(KN-1)*n ;  gözlenen = Δ(b - y)
+            if kind == "credit":   # v4: kredi stoku bl (yavaş ayarlanan); gözlenen = Δ(bl - y)
                 for off, sg in ((0, 1), (N, -1)):
-                    Z[k, off + IX["qk"]] += sg * KN / (KN - 1); Z[k, off + IX["k"]] += sg * KN / (KN - 1)
-                    Z[k, off + IX["n"]] -= sg / (KN - 1); Z[k, off + IX["y"]] -= sg
+                    Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
                 continue
+            if kind == "blts":     # kredi standartları (net %, eksi = sıkılaşma) = -kb * dış finansman primi
+                Z[k, IX["spr"]] = -p["kb"]; continue
             if kind == "prod":     # işgücü verimliliği büyümesi: Δ(y - l)
                 Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1
                 continue
@@ -195,7 +232,8 @@ class Estimator:
         ss = self.state_space(theta)
         if ss is None: return -np.inf
         ll, _ = self.kalman(*ss)
-        return ll + lp if np.isfinite(ll) else -np.inf
+        if not np.isfinite(ll): return -np.inf
+        return ll + lp + self.irf_penalty(*self._last)
 
     def find_mode(self, th0, rounds=3, maxfev=8000, verbose=True):
         f = lambda th: (lambda v: -v if np.isfinite(v) else 1e10)(self.logpost(th))

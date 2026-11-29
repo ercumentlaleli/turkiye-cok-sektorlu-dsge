@@ -28,7 +28,7 @@ C_DOM = C_DOM.copy(); C_DOM[SECT.index("D35")] *= 2.0; C_DOM[SECT.index("C19")] 
 CALVO = pd.read_csv(f"{MODEL_DIR}/data/io/calvo_sector.csv", index_col=0).loc[SECT, "theta"].values
 
 AGG = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "w", "nx", "nfa", "rr",
-       "inv", "k", "l", "rk", "qk", "rke", "n", "spr",
+       "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "ss", "sp",
        "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
 VARS = AGG + [f"pi_{k}" for k in SECT] + [f"r_{k}" for k in SECT] + [f"y_{k}" for k in SECT] + [f"u_{k}" for k in SECT]
 SH_AGG = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
@@ -40,7 +40,7 @@ def base_params():
     t = pd.read_csv(f"{MODEL_DIR}/s1_posterior_table.csv", index_col=0).post_mean.to_dict()
     import tr_dsge3
     p = dict(beta=0.985, phi=2.0, alpha=0.30, chi=0.01, eps=2.0, rho_u=0.5, sd_u=1.0, phi_y=0.0, phi_dy=0.0)
-    p.update({k: tr_dsge3.BASE[k] for k in ("kap", "delk", "aI", "gam_e", "KN", "rho_a", "sd_a")})   # sabit parametreler
+    p.update({k: tr_dsge3.BASE[k] for k in ("kap", "delk", "aI", "gam_e", "KN", "rho_a", "sd_a", "lag_inv")})   # sabit parametreler
     p.update(t)
     return p
 
@@ -71,8 +71,12 @@ def build(p, theta=None, network=True):
     eq({("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1, ("rstar", 0): -1, ("prem", 0): -1,
         ("nfa", 0): p["chi"]})
     rkss = 1 / b - 1 + p["delk"]; iy = p["delk"] * p["kap"] / rkss; cy = 1 - iy; vpi = 1 - b * (1 - p["delk"])
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("s", 0): -al * et * (2 - al),
-        ("psi", 0): -al * et, ("ystar", 0): -al})
+    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("ss", 0): -al * et * (2 - al),
+        ("sp", 0): -al * et, ("ystar", 0): -al})
+    # v4: ticaret hacmi göreli fiyatlara gecikmeli uyum gösterir (tr_dsge3'teki tt = (2-α)·ss + sp ile özdeş)
+    rt = p.get("rho_tt", 0.0)
+    eq({("ss", 0): 1, ("ss", -1): -rt, ("s", 0): -(1 - rt)})
+    eq({("sp", 0): 1, ("sp", -1): -rt, ("psi", 0): -(1 - rt)})
     eq({("i", 0): 1, ("i", -1): -p["rho_i"], ("pi", 0): -(1 - p["rho_i"]) * p["phi_pi"],
         ("y", 0): -(1 - p["rho_i"]) * (p["phi_y"] + p.get("phi_dy", 0.0)), ("y", -1): (1 - p["rho_i"]) * p.get("phi_dy", 0.0),
         ("de", 0): -(1 - p["rho_i"]) * p["phi_e"], ("m", 0): -1})
@@ -84,11 +88,22 @@ def build(p, theta=None, network=True):
     eq({("y", 0): 1, ("a", 0): -1, ("k", -1): -kp, ("l", 0): -(1 - kp)})
     eq({("rk", 0): 1, ("w", 0): -1, ("s", 0): -ac, ("l", 0): -1, ("k", -1): 1})
     eq({("k", 0): 1, ("k", -1): -(1 - dk), ("inv", 0): -dk, ("mu", 0): -dk * (1 + b) * Sk})
-    eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
-        ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+    if p.get("lag_inv", 0):   # v4: yatırım bir çeyrek önceden planlanır
+        eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
+            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
+        eq({("inv", 0): 1, ("xinv", -1): -1})
+    else:
+        eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
+            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+        eq({("xinv", 0): 1, ("inv", 1): -1})
     eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * ac, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
-    eq({("spr", 0): 1, ("qk", 0): -p["nu"], ("k", 0): -p["nu"], ("n", 0): p["nu"]})
+    rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)   # v4: gecikmeli, beklenen faaliyete duyarlı dış finansman primi
+    eq({("spr", 0): 1, ("spr", -1): -rs, ("qk", 0): -(1 - rs) * p["nu"], ("k", 0): -(1 - rs) * p["nu"],
+        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne})
+    lb = p.get("lam_b", 0.0)   # v4: kredi stoku
+    eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
+        ("n", 0): (1 - lb) / (KN - 1)})
     fx = p.get("phi_fx", 0.0)
     eq({("n", 0): 1, ("rke", 0): -ge * KN, ("i", -1): ge * (KN - 1) * (1 - fx), ("pi", 0): -ge * (KN - 1) * (1 - fx),
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
@@ -115,7 +130,7 @@ def build(p, theta=None, network=True):
         t[("a", 0)] = lam
         eq(t)
         eq({(f"pi_{k}", 0): 1, ("piH", 0): -1, (f"r_{k}", 0): -1, (f"r_{k}", -1): 1})
-        ty = {(f"y_{k}", 0): 1, ("c", 0): -S_C[j], ("s", 0): -S_C[j] * ac * et - S_X[j] * et, ("psi", 0): -S_X[j] * et,
+        ty = {(f"y_{k}", 0): 1, ("c", 0): -S_C[j], ("ss", 0): -S_C[j] * ac * et - S_X[j] * et, ("sp", 0): -S_X[j] * et,
               ("ystar", 0): -S_X[j], ("inv", 0): -S_I[j], ("y", 0): -S_O[j], (f"r_{k}", 0): p["eps"] * (S_C[j] + S_X[j])}
         for i2, k2 in enumerate(SECT):
             ty[(f"y_{k2}", 0)] = ty.get((f"y_{k2}", 0), 0) - D_INT[j, i2]

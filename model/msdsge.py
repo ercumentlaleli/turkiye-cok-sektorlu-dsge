@@ -178,11 +178,11 @@ def _obs_matrix(P, p):
     for _ in range(4): Pj = P @ Pj; Psum += Pj
     for k, (_, kind, v) in enumerate(DE.OBS):
         if kind == "spread": Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]; continue
-        if kind == "credit":
+        if kind == "credit":   # v4: yavaş ayarlanan kredi stoku bl
             for off, sg in ((0, 1), (N, -1)):
-                Z[k, off + IX["qk"]] += sg * KN / (KN - 1); Z[k, off + IX["k"]] += sg * KN / (KN - 1)
-                Z[k, off + IX["n"]] -= sg / (KN - 1); Z[k, off + IX["y"]] -= sg
+                Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
             continue
+        if kind == "blts": Z[k, IX["spr"]] = -p["kb"]; continue
         if kind == "prod":
             Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1; continue
         if kind == "expect": Z[k, :N] = Psum[IX["pi"]]; continue
