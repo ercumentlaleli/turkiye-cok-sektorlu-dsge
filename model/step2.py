@@ -9,7 +9,8 @@ FREE = ["thH", "thF", "dH", "dF", "rho_i", "phi_pi", "phi_dy", "phi_e",
 allp = {p[0]: p for p in default_priors()}
 pri = [allp[k] for k in FREE]
 fixed = {k: float(s1.post_mean[k]) for k in s1.index if k not in FREE}
-E = Estimator(sys.argv[2] if len(sys.argv) > 2 else "2023Q3", "2026Q2", priors=pri, fixed=fixed)
+E = Estimator(sys.argv[2] if len(sys.argv) > 2 else "2023Q3", "2026Q2", priors=pri, fixed=fixed,
+              irf_weight=0)   # LP-IV hedefleri 2006–19 dönemine aittir; alt dönem tahmininde kullanılmaz
 if sys.argv[1] == "mode":
     th0 = np.array([s1.post_mean[k] for k in FREE])
     print("lp0", E.logpost(th0), "T=", len(E.Y)); print(E.means.round(2).to_dict())
