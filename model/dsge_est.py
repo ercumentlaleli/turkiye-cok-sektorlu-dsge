@@ -99,6 +99,9 @@ def default_priors():
         # v4: borçlu tarafı kredi kanalı ve gecikmeler
         ("rho_spr", 0.5, "beta", 0.5, 0.2), ("nu_e", 0.05, "gamma", 0.05, 0.03), ("lam_b", 0.8, "beta", 0.8, 0.1),
         ("kb", 40.0, "gamma", 40.0, 20.0), ("rho_tt", 0.5, "beta", 0.5, 0.2),
+        # v5: kredi kısıtlı yatırım (lam_b artık akım temelli kredi stokunun kalıcılığıdır; 1-lam_b anapara geri ödeme oranı)
+        ("om_c", 0.3, "beta", 0.3, 0.15), ("th_n", 0.5, "beta", 0.5, 0.2), ("kc", 20.0, "gamma", 20.0, 10.0),
+        ("rho_L", 0.5, "beta", 0.5, 0.2),
     ]
 
 # ------------------------------------------------------------------ v4: LP-IV etki-tepki hedefleri (endojen önsel)

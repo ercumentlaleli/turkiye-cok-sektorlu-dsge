@@ -26,7 +26,7 @@ import scipy.linalg as la
 
 VARS = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "mc", "w",
         "nx", "nfa", "rr",
-        "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "tt",
+        "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "tt", "invu", "invc", "lc",
         "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
 SHOCKS = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
 IX = {v: k for k, v in enumerate(VARS)}
@@ -78,6 +78,12 @@ BASE = dict(
     lag_inv=1,    # 1: yatırım bir çeyrek önceden planlanır (Christiano-Eichenbaum-Evans 2005 zamanlaması)
     rho_tt=0.0,   # dış ticaret hacminin göreli fiyatlara gecikmeli uyumu (kısa dönem ikame esnekliği düşük)
     kb=40.0,      # kredi standartları anketi (net %) ile dış finansman primi (çeyreklik puan) arasındaki ölçek
+    # --- v5: kredi kısıtlı yatırım ve akım temelli kredi stoku (0 / crd_flow=0 değerleri v4'ü verir)
+    om_c=0.0,     # yatırımın kredi kısıtlı firmalarca yapılan payı (bu firmaların yatırımı onaylanan krediye eşittir)
+    kc=20.0,      # kredi standartlarının (dış finansman priminin) kısıtlı firmaların kredi limitine etkisi
+    th_n=0.5,     # kredi limitinde net servetin ağırlığı (kalan ağırlık teminat değeri qk + k)
+    rho_L=0.5,    # kredi limitinin gecikmeli ayarlanması (Iacoviello-Guerrieri tipi borç limiti ataleti)
+    crd_flow=1,   # 1: kredi stoku yatırım akımıyla birikir (1-lam_b: anapara geri ödeme oranı); 0: v4 tanımı b* = QK - N
 )
 
 def shares(p):
@@ -172,11 +178,21 @@ def build(p):
         # v4: yatırım bir çeyrek önceden planlanır. xinv_t = inv_{t+1}; Euler denklemi t+1 için t bilgisiyle yazılır.
         eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
             ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
-        eq({("inv", 0): 1, ("xinv", -1): -1})
+        eq({("invu", 0): 1, ("xinv", -1): -1})
     else:
-        eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
+        eq({("invu", 0): 1, ("invu", -1): -1 / (1 + b), ("invu", 1): -b / (1 + b),
             ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
-        eq({("xinv", 0): 1, ("inv", 1): -1})
+        eq({("xinv", 0): 1, ("invu", 1): -1})
+
+    # v5: kredi kısıtlı yatırım. Toplam yatırım = (1-om_c)*kısıtsız (Tobin q) + om_c*kısıtlı; kısıtlı firmaların yatırımı bir
+    # çeyrek önce onaylanan krediye eşittir. Kredi limiti teminat değerine (qk + k) ve kredi standartlarına (dış finansman primi)
+    # ve net servete bağlıdır, gecikmeli ayarlanır: lc = rho_L*lc(-1) + (1-rho_L)*[(1-th_n)*(qk + k) + th_n*n - kc*spr]
+    om, rL = p.get("om_c", 0.0), p.get("rho_L", 0.0)
+    eq({("inv", 0): 1, ("invu", 0): -(1 - om), ("invc", 0): -om})
+    eq({("invc", 0): 1, ("lc", -1): -1})
+    tn = p.get("th_n", 0.0)   # limitte net servetin ağırlığı (kalan: teminat değeri qk + k)
+    eq({("lc", 0): 1, ("lc", -1): -rL, ("qk", 0): -(1 - rL) * (1 - tn), ("k", 0): -(1 - rL) * (1 - tn), ("n", 0): -(1 - rL) * tn,
+        ("spr", 0): (1 - rL) * p.get("kc", 0.0)})
     # sermayenin gerçekleşen reel getirisi (TÜFE cinsinden): rke = varpi*(rk - alpha*s) + (1-varpi)*qk - qk(-1)
     eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * al, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     # beklenen getiri = reel borçlanma faizi (politika faizi + ülke primi geçişi) + dış finansman primi
@@ -197,8 +213,11 @@ def build(p):
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
     # kredi stoku (v4): hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
     lb = p.get("lam_b", 0.0)
-    eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
-        ("n", 0): (1 - lb) / (KN - 1)})
+    if p.get("crd_flow", 0):   # v5: kredi stoku yatırım akımıyla birikir: bl = lam_b*bl(-1) + (1-lam_b)*inv
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("inv", 0): -(1 - lb)})
+    else:                      # v4: hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
+            ("n", 0): (1 - lb) / (KN - 1)})
     # 16-24 Dışsal AR(1) süreçler
     for v, s_ in zip(["a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"], SHOCKS):
         eq({(v, 0): 1, (v, -1): -p["rho_" + v]}, {s_: -1})

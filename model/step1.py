@@ -9,6 +9,8 @@ if stage == "mode":
         import pandas as pd
         pm = pd.read_csv("s1_posterior_table.csv", index_col=0).post_mean
         th0 = np.array([pm.get(n_, p_[1]) for n_, p_ in zip(E.names, E.priors)])
+        RESET = ["lam_b"]   # v5: anlamı değişen parametreler önsel başlangıç değerinden başlatılır
+        th0 = np.array([p_[1] if n_ in RESET else v for n_, p_, v in zip(E.names, E.priors, th0)])
     print("lp0", E.logpost(th0))
     best, lp = E.find_mode(th0)
     out = "s1_mode.json" if start == "prior" else f"s1_mode_{start}.json"

@@ -1,5 +1,5 @@
 """
-v4 (borçlu tarafı kredi kanalı + gecikmeler) ile v3 modelinin para politikası etki-tepkilerinin LP-IV tepkileriyle karşılaştırılması.
+v5 (kredi kısıtlı yatırım + akım temelli kredi stoku) ile v4 modelinin para politikası etki-tepkilerinin LP-IV tepkileriyle karşılaştırılması.
 Çıktı: lp_fit.png, lp_fit.json
 """
 from pathlib import Path
@@ -13,7 +13,7 @@ H = 9
 LP = json.load(open(MODEL_DIR / "lp_bank.json", encoding="utf-8"))
 PAN = [("gdp", "y", "GSYH (%)"), ("inv", "inv", "Reel yatırım (%)"), ("credit", "bl", "Reel kredi (%)"),
        ("blts_std", "blts", "Kredi standartları (net %)"), ("spread", "spread_a", "Kredi faizi farkı (yıllık puan)")]
-V3_OFF = dict(lag_inv=0, rho_spr=0.0, nu_e=0.0, lam_b=0.0, rho_tt=0.0)
+V4_OFF = dict(om_c=0.0, crd_flow=0)   # v4: kredi kısıtı yok, kredi stoku b* = QK - N
 
 def irfs(table, extra=None, draws=None, names=None, n=200, seed=3):
     base = dict(M.BASE); base.update(pd.read_csv(MODEL_DIR / table, index_col=0).post_mean.to_dict()); base.update(extra or {})
@@ -31,20 +31,20 @@ def irfs(table, extra=None, draws=None, names=None, n=200, seed=3):
 
 if __name__ == "__main__":
     names = list(pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).index)
-    d4 = irfs("s1_posterior_table.csv", draws=np.load(MODEL_DIR / "s1_draws.npy"), names=names)
-    v3 = irfs("s1_posterior_table_v3.csv", V3_OFF)[0]
+    d5 = irfs("s1_posterior_table.csv", draws=np.load(MODEL_DIR / "s1_draws.npy"), names=names)
+    v4 = irfs("s1_posterior_table_v4.csv", V4_OFF)[0]
     fig, axg = plt.subplots(2, 3, figsize=(11, 6.6)); axes = axg.flat; hh = np.arange(H); summ = {}
     for ax, (lk, mk, lab) in zip(axes, PAN):
         b, se = np.array(LP[lk]["b"]), np.array(LP[lk]["se"])
         ax.fill_between(hh, b - 1.645 * se, b + 1.645 * se, color="#898781", alpha=0.18, lw=0)
         ax.plot(hh, b, color="#52514e", lw=2, ls="--", label="LP-IV (veri)")
-        m4 = np.array([o[mk] for o in d4]); q = np.percentile(m4, [16, 50, 84], 0)
+        m5 = np.array([o[mk] for o in d5]); q = np.percentile(m5, [16, 50, 84], 0)
         ax.fill_between(hh, q[0], q[2], color="#2a78d6", alpha=0.25, lw=0)
-        ax.plot(hh, q[1], color="#2a78d6", lw=2, label="v4 model (%68 bant)")
-        ax.plot(hh, v3[mk], color="#eb6834", lw=1.6, label="v3 model")
+        ax.plot(hh, q[1], color="#2a78d6", lw=2, label="v5 model (%68 bant)")
+        ax.plot(hh, v4[mk], color="#eb6834", lw=1.6, label="v4 model")
         ax.axhline(0, color="#898781", lw=0.8); ax.set_title(lab, loc="left", fontsize=10); ax.set_xticks([0, 2, 4, 6, 8])
         ax.set_xlabel("Çeyrek")
-        summ[lk] = {"lp": b.round(2).tolist(), "v4": q[1].round(2).tolist(), "v3": np.round(v3[mk], 2).tolist()}
+        summ[lk] = {"lp": b.round(2).tolist(), "v5": q[1].round(2).tolist(), "v4": np.round(v4[mk], 2).tolist()}
     h_, l_ = axg[0, 0].get_legend_handles_labels(); axg[1, 2].axis("off"); axg[1, 2].legend(h_, l_, frameon=False, fontsize=10, loc="center")
     fig.suptitle("Faiz +1 puan şoku: model ve LP-IV tepkileri\n(2006Ç1–2019Ç4; gri: LP-IV %90 bandı)", x=0.01, ha="left",
                  fontweight="bold")

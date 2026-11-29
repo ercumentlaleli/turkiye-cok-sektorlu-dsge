@@ -28,7 +28,7 @@ C_DOM = C_DOM.copy(); C_DOM[SECT.index("D35")] *= 2.0; C_DOM[SECT.index("C19")] 
 CALVO = pd.read_csv(f"{MODEL_DIR}/data/io/calvo_sector.csv", index_col=0).loc[SECT, "theta"].values
 
 AGG = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "w", "nx", "nfa", "rr",
-       "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "ss", "sp",
+       "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "ss", "sp", "invu", "invc", "lc",
        "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
 VARS = AGG + [f"pi_{k}" for k in SECT] + [f"r_{k}" for k in SECT] + [f"y_{k}" for k in SECT] + [f"u_{k}" for k in SECT]
 SH_AGG = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
@@ -40,7 +40,7 @@ def base_params():
     t = pd.read_csv(f"{MODEL_DIR}/s1_posterior_table.csv", index_col=0).post_mean.to_dict()
     import tr_dsge3
     p = dict(beta=0.985, phi=2.0, alpha=0.30, chi=0.01, eps=2.0, rho_u=0.5, sd_u=1.0, phi_y=0.0, phi_dy=0.0)
-    p.update({k: tr_dsge3.BASE[k] for k in ("kap", "delk", "aI", "gam_e", "KN", "rho_a", "sd_a", "lag_inv")})   # sabit parametreler
+    p.update({k: tr_dsge3.BASE[k] for k in ("kap", "delk", "aI", "gam_e", "KN", "rho_a", "sd_a", "lag_inv", "crd_flow")})   # sabit parametreler
     p.update(t)
     return p
 
@@ -91,19 +91,32 @@ def build(p, theta=None, network=True):
     if p.get("lag_inv", 0):   # v4: yatırım bir çeyrek önceden planlanır
         eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
             ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
-        eq({("inv", 0): 1, ("xinv", -1): -1})
+        eq({("invu", 0): 1, ("xinv", -1): -1})
     else:
-        eq({("inv", 0): 1, ("inv", -1): -1 / (1 + b), ("inv", 1): -b / (1 + b),
+        eq({("invu", 0): 1, ("invu", -1): -1 / (1 + b), ("invu", 1): -b / (1 + b),
             ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
-        eq({("xinv", 0): 1, ("inv", 1): -1})
+        eq({("xinv", 0): 1, ("invu", 1): -1})
+
+    # v5: kredi kısıtlı yatırım. Toplam yatırım = (1-om_c)*kısıtsız (Tobin q) + om_c*kısıtlı; kısıtlı firmaların yatırımı bir
+    # çeyrek önce onaylanan krediye eşittir. Kredi limiti teminat değerine (qk + k) ve kredi standartlarına (dış finansman primi)
+    # ve net servete bağlıdır, gecikmeli ayarlanır: lc = rho_L*lc(-1) + (1-rho_L)*[(1-th_n)*(qk + k) + th_n*n - kc*spr]
+    om, rL = p.get("om_c", 0.0), p.get("rho_L", 0.0)
+    eq({("inv", 0): 1, ("invu", 0): -(1 - om), ("invc", 0): -om})
+    eq({("invc", 0): 1, ("lc", -1): -1})
+    tn = p.get("th_n", 0.0)   # limitte net servetin ağırlığı (kalan: teminat değeri qk + k)
+    eq({("lc", 0): 1, ("lc", -1): -rL, ("qk", 0): -(1 - rL) * (1 - tn), ("k", 0): -(1 - rL) * (1 - tn), ("n", 0): -(1 - rL) * tn,
+        ("spr", 0): (1 - rL) * p.get("kc", 0.0)})
     eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * ac, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
     rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)   # v4: gecikmeli, beklenen faaliyete duyarlı dış finansman primi
     eq({("spr", 0): 1, ("spr", -1): -rs, ("qk", 0): -(1 - rs) * p["nu"], ("k", 0): -(1 - rs) * p["nu"],
         ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne})
-    lb = p.get("lam_b", 0.0)   # v4: kredi stoku
-    eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
-        ("n", 0): (1 - lb) / (KN - 1)})
+    lb = p.get("lam_b", 0.0)
+    if p.get("crd_flow", 0):   # v5: kredi stoku yatırım akımıyla birikir: bl = lam_b*bl(-1) + (1-lam_b)*inv
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("inv", 0): -(1 - lb)})
+    else:                      # v4: hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
+            ("n", 0): (1 - lb) / (KN - 1)})
     fx = p.get("phi_fx", 0.0)
     eq({("n", 0): 1, ("rke", 0): -ge * KN, ("i", -1): ge * (KN - 1) * (1 - fx), ("pi", 0): -ge * (KN - 1) * (1 - fx),
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
