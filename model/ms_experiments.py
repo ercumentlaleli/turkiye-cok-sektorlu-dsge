@@ -25,7 +25,7 @@ print({k: (v["n_stable"], round(v["resid"], 12)) for k, v in SOL.items()})
 
 AGG_SHOCKS = [("e_m", "i1", "Faiz +1 puan"), ("e_rstar", "q1", "Kur primi (TL reel %1 değer kaybı)"),
               ("e_oil", "oil10", "Brent +%10"), ("e_ystar", "ystar1", "Dış talep (AB-4 öncü gös.) +%1"), ("e_d", "c1", "Yurt içi talep (tüketim) +%1"),
-              ("e_cp", "piH1", "Yerli maliyet (yerli fiyatlar) +%1"), ("e_mu", "inv1", "Yatırım etkinliği (yatırım) +%1"),
+              ("e_cp", "piH1", "Yerli maliyet (yerli fiyatlar) +%1"), ("e_mu", "inv1", "Yatırım etkinliği (yatırım, 1. çeyrek) +%1"),
               ("e_nw", "spr1", "Finansal şok (dış finansman primi) +1 puan")]
 RES = {}
 for sh, nm, lab in AGG_SHOCKS:

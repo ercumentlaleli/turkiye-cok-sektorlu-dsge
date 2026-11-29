@@ -28,6 +28,8 @@ def hessian_cov(x, rel=1e-3):
 
 if stage == "mode":
     th0 = np.array([q[1] for q in E.priors])
+    if len(sys.argv) > 2 and sys.argv[2] == "post":   # önceki rejim değişkenli tahminin modundan başla
+        th0 = np.array(json.load(open("ms_mode.json"))["theta"])
     print("lp0", E.logpost(th0), flush=True)
     best, lp = find_mode(th0)
     json.dump(dict(names=E.names, theta=list(best), lp=lp), open("ms_mode.json", "w"))

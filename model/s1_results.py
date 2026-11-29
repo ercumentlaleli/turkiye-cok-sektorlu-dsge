@@ -20,7 +20,7 @@ chains = chains_all
 IRC = E.names.index("rho_cp")
 modeB = {"rho_cp_gt_075_payi": [round(float(np.mean(c[:, IRC] > 0.75)), 3) for c in chains_all]}
 draws = np.vstack(chains); R = rhat(chains)
-old = pd.read_csv("posterior_table.csv", index_col=0)
+old = pd.read_csv("s1_posterior_table_v3.csv", index_col=0)   # önceki model (v3)
 rows = []
 for k, (nm, _, typ, pm, ps) in enumerate(E.priors):
     d = draws[:, k]

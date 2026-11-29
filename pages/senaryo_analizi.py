@@ -16,7 +16,7 @@ THETA_AVG = float((M.C_DOM * THETA0).sum())
 
 AGG = [("e_m", "i1", "Faiz +1 puan"), ("e_rstar", "q1", "Kur primi (TL reel %1 değer kaybı)"), ("e_oil", "oil10", "Brent +%10"),
        ("e_ystar", "ystar1", "Dış talep (AB-4 öncü gös.) +%1"), ("e_d", "c1", "Yurt içi talep (tüketim) +%1"),
-       ("e_cp", "piH1", "Yerli maliyet (yerli fiyatlar) +%1"), ("e_mu", "inv1", "Yatırım etkinliği (yatırım) +%1"),
+       ("e_cp", "piH1", "Yerli maliyet (yerli fiyatlar) +%1"), ("e_mu", "inv1", "Yatırım etkinliği (yatırım, 1. çeyrek) +%1"),
        ("e_nw", "spr1", "Finansal şok (dış finansman primi) +1 puan")]
 LAB = {s: l for s, l in zip(M.SECT, [
     "Tarım", "Madencilik", "Gıda-içecek-tütün", "Tekstil-giyim-deri", "Ağaç", "Kağıt", "Basım", "Rafine petrol", "Kimya", "Eczacılık",

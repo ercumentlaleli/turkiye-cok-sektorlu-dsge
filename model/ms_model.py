@@ -193,7 +193,7 @@ def irf(sol, p, shock, H=16, norm=None):
     if norm == "ystar1": z *= 1 / z[0, IX["ystar"]]   # dış talep (AB-4 öncü gös.) etki anında +%1
     if norm == "c1": z *= 1 / z[0, IX["c"]]           # yurt içi talep: özel tüketim etki anında +%1
     if norm == "piH1": z *= 1 / z[0, IX["piH"]]       # yerli maliyet: yerli üretici fiyatları etki anında +%1
-    if norm == "inv1": z *= 1 / z[0, IX["inv"]]       # yatırım etkinliği: yatırım etki anında +%1
+    if norm == "inv1": z *= 1 / z[1, IX["inv"]]       # yatırım etkinliği: yatırım bir çeyrek sonra +%1 (yatırım önceden planlanır)
     if norm == "spr1": z *= 0.25 / z[0, IX["spr"]]    # finansal şok: dış finansman primi etki anında +1 puan (yıllık)
     return z
 

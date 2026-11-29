@@ -26,13 +26,17 @@ with tabs[0]:
         img(fn, cap)
 
 with tabs[1]:
-    st.markdown("**Genişletilmiş model** (12 gözlenen, 10 şok; yatırım, finansal hızlandırıcı, döviz cinsi firma borcu, kredi/GSYH, "
-                "enflasyon beklentisi ve sanayide saat başına verimlilik dahil; 2006Ç1–2019Ç4; dört zincir × 60.000 çekiliş).")
-    st.info("Posterior tek tepelidir (tüm R-hat ≤ 1,03). Verimlilik şoku sanayide çalışılan saat başına üretimle, net servet şoku "
-            "kredi/GSYH büyümesiyle tanımlanmaktadır.")
+    st.markdown("**Genişletilmiş model, v4** (13 gözlenen, 10 şok; yatırım, finansal hızlandırıcı, döviz cinsi firma borcu, kredi/GSYH, "
+                "enflasyon beklentisi, sanayide saat başına verimlilik ve banka kredi standartları anketi dahil; 2006Ç1–2019Ç4; "
+                "dört zincir × 60.000 çekiliş). v4'te borçlu tarafı kredi kanalı (gecikmeli, beklenen faaliyete duyarlı dış finansman "
+                "primi; yavaş ayarlanan kredi stoku), yatırımın bir çeyrek önceden planlanması ve ticaretin göreli fiyatlara gecikmeli "
+                "uyumu eklenmiş; para politikası şokunun LP-IV tepkileri tahmine ek hedef olarak girmiştir.")
+    st.info("Tüm R-hat ≤ 1,07. Verimlilik şoku sanayide çalışılan saat başına üretimle, net servet şoku kredi/GSYH büyümesi ve kredi "
+            "standartları anketiyle tanımlanmaktadır. \"Önceki model\" sütunu v3 tahminini gösterir.")
+    img("lp_fit.png", "Faiz şoku: v4 ve v3 modelinin LP-IV tepkileriyle karşılaştırılması")
     t = pd.read_csv(MODEL_DIR / "s1_posterior_table.csv")
     t = t.rename(columns={"param": "Parametre", "prior": "Önsel", "prior_mean": "Önsel ort.", "post_mean": "Posterior ort.",
-                          "p05": "%5", "p95": "%95", "rhat": "R-hat", "onceki_model": "İlk tahmin"})
+                          "p05": "%5", "p95": "%95", "rhat": "R-hat", "onceki_model": "Önceki model (v3)"})
     st.dataframe(t.round(3), hide_index=True, width="stretch")
     s1 = json.load(open(MODEL_DIR / "s1_summary.json", encoding="utf-8"))
     st.markdown("**Varyans ayrıştırması, 4 çeyrek (%)**")
