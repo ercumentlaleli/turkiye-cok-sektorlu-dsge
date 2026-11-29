@@ -213,8 +213,17 @@ def build(p):
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
     # kredi stoku (v4): hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
     lb = p.get("lam_b", 0.0)
-    if p.get("crd_flow", 0):   # v5: kredi stoku yatırım akımıyla birikir: bl = lam_b*bl(-1) + (1-lam_b)*inv
-        eq({("bl", 0): 1, ("bl", -1): -lb, ("inv", 0): -(1 - lb)})
+    if p.get("crd_flow", 0) == 2:
+        # v5 (karma): toplam kredi = (1-om_c)*kısıtsız firmaların BGG borcu + om_c*kısıtlı firmaların kredisi (invc = lc(-1));
+        # stok lam_b hızıyla ayarlanır
+        om_ = p.get("om_c", 0.0)
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * (1 - om_) * KN / (KN - 1),
+            ("k", 0): -(1 - lb) * (1 - om_) * KN / (KN - 1), ("n", 0): (1 - lb) * (1 - om_) / (KN - 1), ("invc", 0): -(1 - lb) * om_})
+    elif p.get("crd_flow", 0):
+        # v5: kredi stoku yatırım akımıyla birikir; döviz cinsi kısmın (phi_fx) TL değeri reel kurla yeniden değerlenir:
+        #   bl = x + phi_fx*q,  x = lam_b*x(-1) + (1-lam_b)*inv   =>   bl = lam_b*bl(-1) + (1-lam_b)*inv + phi_fx*(q - lam_b*q(-1))
+        fxb = p.get("phi_fx", 0.0)
+        eq({("bl", 0): 1, ("bl", -1): -lb, ("inv", 0): -(1 - lb), ("q", 0): -fxb, ("q", -1): fxb * lb})
     else:                      # v4: hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
         eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
             ("n", 0): (1 - lb) / (KN - 1)})
