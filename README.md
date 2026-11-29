@@ -1,7 +1,7 @@
 # Türkiye Çok Sektörlü Ağlı Genel Denge Modeli
 
 Türkiye için küçük açık ekonomi Yeni Keynesyen DSGE modeli. Model 2006–2019 verisiyle Bayesçi yöntemle tahmin edilmiş,
-yatırım, sermaye birikimi ve finansal hızlandırıcı içerecek şekilde genişletilmiş, sektörel uydu denklemleri (Schorfheide-Sill-Kryshko, 2010) ve LP-IV ile doğrulanmış, ardından TÜİK 2023 girdi-çıktı
+yatırım, sermaye birikimi, finansal hızlandırıcı ve borçlu tarafı kredi kanalı içerecek şekilde genişletilmiş, sektörel uydu denklemleri (Schorfheide-Sill-Kryshko, 2010) ve LP-IV ile doğrulanmış, ardından TÜİK 2023 girdi-çıktı
 tablolarına dayalı 32 sektörlü bir ağ modeline genişletilmiştir (Bouakez-Cardia-Ruge-Murcia; Pasten-Schoenle-Weber çizgisi).
 
 Depoda tüm kod, veri, sonuçlar, teknik not (Word) ve etkileşimli bir Streamlit arayüzü bulunur.
@@ -28,9 +28,10 @@ app_utils.py              Ortak grafik ve veri fonksiyonları
 pages/                    Uygulama sayfaları
 model/
   tr_dsge.py, tr_dsge2.py Toplulaştırılmış DSGE'nin önceki sürümleri (v1 kalibre, v2: 23 denklem, 8 şok)
-  tr_dsge3.py             Tahmin edilen model (v3: yatırım + finansal hızlandırıcı; 32 denklem, 10 şok)
+  tr_dsge3.py             Tahmin edilen model (v4: yatırım, finansal hızlandırıcı, borçlu tarafı kredi kanalı, yatırım planlama ve ticaret gecikmeleri; 35 denklem, 10 şok)
   dsge_est.py             Kalman filtresi, düzleştirici, posterior mod, RWMH, R-hat
-  step1.py / s1_results.py  Genişletilmiş model tahmini (9 gözlenen) ve sonuçları
+  step1.py / s1_results.py  Genişletilmiş model tahmini (13 gözlenen, LP-IV etki-tepki hedefli) ve sonuçları
+  lp_bank.py, lp_fit.py   Banka kanalı LP-IV testi (kredi, anket) ve model–LP-IV etki-tepki karşılaştırması
   step2.py / s2_results.py  2023Ç3–2026Ç2 kısmi yeniden tahmin
   ssk.py, ssk_fig.py      SSK uydu denklemleri (25 NACE-2 sektörü)
   lpiv.py, compare.py     LP-IV sağlaması ve ağ testi
@@ -47,7 +48,8 @@ docs/                     Teknik not (56 sayfa) ve şok tanımlaması eki (Word)
 
 Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne göredir.
 
-1. `python model/step1.py mode post` (önceki posteriordan başlatılan mod; ana mod olarak `s1_mode.json`'a kopyalanır), ardından dört zincir için `python model/step1.py chain <1-4> 60000` ve `python model/s1_results.py`: tahmin ve sonuçlar. Bu adım uzun sürer, MCMC zincirleri `.gitignore`'dadır. Depoda inceltilmiş posterior çekilişler (`s1_draws.npy`) bulunur.
+0. `python model/lp_bank.py`: kredi ve banka değişkenlerinin LP-IV tepkileri (`lp_bank.json`, tahminde LP-IV hedefi olarak kullanılır).
+1. `python model/step1.py mode post` (önceki posteriordan başlatılan mod; ana mod olarak `s1_mode.json`'a kopyalanır), ardından dört zincir için `python model/step1.py chain <1-4> 60000` ve `python model/s1_results.py`: tahmin ve sonuçlar. Bu adım uzun sürer, MCMC zincirleri `.gitignore`'dadır. Depoda inceltilmiş posterior çekilişler (`s1_draws.npy`) bulunur. `python model/lp_fit.py` model ve LP-IV tepkilerini karşılaştırır.
 2. `python model/step2.py mode`, ardından `python model/step2.py chain 2023Q3 <1-4> 60000` ve `python model/s2_results.py`: dönem karşılaştırması. Zincirler `.gitignore`'dadır; `s2_results.py` bunları ısınma sonrası 10'da bir inceltip `s2_draws.npy`'ye yazar ve depodaki bu dosyayla da çalışır.
 3. `python model/ssk.py` ve ardından `python model/ssk_fig.py`: sektörel uydu denklemleri.
 4. `python model/lpiv.py` ve ardından `python model/compare.py`: LP-IV sağlaması.
@@ -56,34 +58,36 @@ Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne g�
 
 ## Başlıca sonuçlar
 
-- **Para politikası (+1 puan faiz):** Çok sektörlü modelde TÜFE düzeyi 4 çeyrekte %1,64, 8 çeyrekte %1,93 düşer; 8 çeyreklik kümülatif GSYH kaybı %3,7'dir.
-- **Şokların payı (4 çeyrek):** TÜFE dalgalanmasının %44'ü yerli maliyet, %19'u kur primi, %14'ü para politikası şoklarından gelir. GSYH'de yatırım etkinliği %29, yerli maliyet %20, yurt içi talep %19, para politikası %12, verimlilik %10 paya sahiptir.
-- **Kur primi ve döviz borcu:** Firma borcunun yaklaşık %39'u döviz cinsidir; bu kanalla kur primi şoku daraltıcıdır (1 standart sapmalık şokta GSYH zirve etkisi −%0,62, yatırım −%4,5).
-- **2023–2026 rejimi:** Yerli fiyat katılığı 0,86'dan 0,54'e düşer, yerli maliyet şoklarının oynaklığı yaklaşık üç katına çıkar; faiz şokunun etki anındaki dezenflasyon etkisi yaklaşık 1,6 puandır.
+- **Para politikası (+1 puan faiz):** Toplulaştırılmış v4 modelinde GSYH etki anında %0,31 düşer, etki 4–6. çeyrekte %0,78 ile zirve yapar ve 8. çeyrekte %0,58'dir (önceki modelde etki şokun geldiği çeyrekte zirve yapıp 8. çeyrekte %0,09'a iniyordu; LP-IV %2,6). Çok sektörlü modelde TÜFE düzeyi 4 çeyrekte %0,95, 8 çeyrekte %1,27 düşer; 8 çeyreklik kümülatif GSYH kaybı %3,1'dir.
+- **Kredi kanalı (LP-IV testi):** Faiz şokundan sonra bankalar kredi standartlarını sermaye veya fonlama kısıtı nedeniyle değil, kötüleşen beklentiler ve teminat riski nedeniyle kademeli sıkılaştırır; kredi faizi farkı ilk yıl değişmez, reel kredi 8. çeyrekte %4,4 düşer. Bu nedenle banka bilançosu yerine borçlu tarafı kredi kanalı güçlendirilmiştir (gecikmeli ve beklentiye duyarlı dış finansman primi, ν 0,021'den 0,050'ye).
+- **Şokların payı (4 çeyrek):** TÜFE dalgalanmasının %39'u kur primi, %38'i yerli maliyet, %8'i para politikası şoklarından gelir. GSYH'de yatırım etkinliği %28, yurt içi talep %24, yerli maliyet %18, net servet (finansal) %11, para politikası %7 paya sahiptir; yatırımda net servet şokunun payı %43'tür.
+- **Kur primi ve döviz borcu:** Firma borcunun yaklaşık %35'i döviz cinsidir; bu kanalla kur primi şoku daraltıcıdır (1 standart sapmalık şokta GSYH zirve etkisi −%0,74, yatırım −%5,3).
+- **2023–2026 rejimi:** Yerli fiyat katılığı 0,88'den 0,57'ye düşer, yerli maliyet şoklarının oynaklığı yaklaşık 2,6 katına çıkar; faiz şokunun etki anındaki yıllık dezenflasyon etkisi yaklaşık 0,9 puandır (2006–19'da 1,3).
 - **Rejim değişkenli tahmin (2006–2026):** Yüksek enflasyon fiyatlama rejimi 2022Ç1'den bu yana sürmektedir (fiyat katılığı 0,57, yerli maliyet şoku oynaklığı yaklaşık 4,5 kat). İkinci politika rejimi pasif değil, kuraldan büyük sapmaların görüldüğü oynak bir rejimdir (enflasyon tepkisi 1,06, faiz şoku oynaklığı yaklaşık 7 kat); olasılığı 2021Ç4–2024Ç2'de 1'e yakın, 2026Ç2'de yaklaşık 0,2'dir. Faiz +1 puan şoku çeyreklik TÜFE enflasyonunu etki anında normal fiyatlamada 0,3 puan, yüksek enflasyon rejiminde 0,65–0,75 puan düşürür; çeyreklik GSYH büyümesi üzerindeki etki 2 yıl içinde sıfıra döner.
-- **Fiyat katılığı heterojenliği:** Fedakârlık oranını yaklaşık %50 artırır (1,90'a karşı 1,26). Girdi-çıktı ağının makro şoklara etkisi sınırlıdır; asıl rolü girdi sağlayıcı sektörlerdeki maliyet şoklarını büyütmesidir.
-- **Doğrulama:** SSK ile LP-IV, faiz şokunun 4 çeyrekteki fiyat etkisinde sıralamada ρ = 0,52, işarette %96 uyumludur; sanayi üretiminde 8 çeyrekte sıralama da örtüşür (ρ = 0,40). LP-IV'deki büyük gecikmeli üretim etkisinin büyüklüğü (8 çeyrekte −%4,2) yapısal modelde yakalanmamaktadır.
+- **Fiyat katılığı heterojenliği:** Fedakârlık oranını yaklaşık %50 artırır (2,40'a karşı 1,58). Girdi-çıktı ağının makro şoklara etkisi sınırlıdır; asıl rolü girdi sağlayıcı sektörlerdeki maliyet şoklarını büyütmesidir.
+- **Doğrulama:** SSK ile LP-IV, faiz şokunun 4 çeyrekteki fiyat etkisinde sıralamada ρ = 0,52, işarette %96 uyumludur; sanayi üretiminde 8 çeyrekte sıralama da örtüşür (ρ = 0,40). LP-IV'deki gecikmeli GSYH etkisinin (8 çeyrekte −%2,6) yaklaşık üçte biri ile yarısı v4 modelinde yakalanmaktadır.
 
 ## Modelleme notları
 
-- **Gözlenenler (12):** GSYH, tüketim, yatırım, TÜFE, politika faizi, reel kur, Brent, AB-4 öncü göstergesi, ticari kredi faizi farkı, kredi/GSYH büyümesi (BIS), 12 ay sonrası TÜFE beklentisi (2013 sonrası) ve sanayide çalışılan saat başına üretim (2009 sonrası).
+- **Gözlenenler (13):** GSYH, tüketim, yatırım, TÜFE, politika faizi, reel kur, Brent, AB-4 öncü göstergesi, ticari kredi faizi farkı, kredi/GSYH büyümesi (BIS), 12 ay sonrası TÜFE beklentisi (2013 sonrası), sanayide çalışılan saat başına üretim (2009 sonrası) ve TCMB Banka Kredileri Eğilim Anketi'nde işletme kredisi standartları.
+- **LP-IV hedefleri:** Para politikası şokunun GSYH, yatırım, kredi, kredi standartları ve kredi faizi farkı üzerindeki LP-IV tepkileri (0, 2, 4, 6, 8. çeyrekler) tahmine endojen önsel olarak girer (Christiano-Trabandt-Walentin 2011).
 - **Verimlilik şoku:** Saat başına sanayi verimliliğiyle tanımlanır. İstihdam verisi işsizlik kanalı olmayan modelde GSYH dalgalanmasının %82'sini verimlilik şokuna yüklediği için kullanılmamıştır.
 - **Döviz cinsi borç:** Girişimci borcunun ϕ kadarı döviz cinsidir (Céspedes-Chang-Velasco); TL'nin beklenmedik değer kaybı net serveti düşürür.
-- **Posterior:** 2006–2019'da dört zincir × 60.000 çekiliş, tek tepeli, tüm R-hat ≤ 1,03. 2023–2026'da tüm R-hat ≤ 1,02.
+- **Posterior:** 2006–2019'da dört zincir × 60.000 çekiliş, tüm R-hat ≤ 1,08. 2023–2026'da tüm R-hat ≤ 1,05. Önceki modelin (v3) sonuçları `*_v3` dosyalarında saklanır.
 - **Belirsizlik bantları:** Şok gezgininde %68/%90 posterior bantları (`model/ms_bands.py`, 200 çekiliş). Çok sektörlü model QZ ile çözülür.
 - **Para politikası kuralı:** Kural çıktı büyümesine tepki verir (φΔy).
-- **Şok normalizasyonları:** Faiz +1 puan, kur primi TL reel %1 değer kaybı, Brent +%10; dış talep, yurt içi talep, yerli maliyet ve yatırım etkinliği şokları etki anında %1; finansal şok dış finansman priminde yıllık +1 puan.
+- **Şok normalizasyonları:** Faiz +1 puan, kur primi TL reel %1 değer kaybı, Brent +%10; dış talep, yurt içi talep ve yerli maliyet şokları etki anında %1; yatırım etkinliği şoku (yatırım önceden planlandığı için) bir çeyrek sonra %1; finansal şok dış finansman priminde yıllık +1 puan.
 
 ## Sınırlar
 
-- Modelde banka bilançosu ve kredi arzı, işsizlik ve maliye politikası yoktur. Bu nedenle büyük gecikmeli üretim etkileri eksik kalabilir.
+- Modelde banka sermayesi kısıtı (LP-IV testinde veride bulunmadı), kredi miktarı kanalı (teminat kısıtı veya tayınlama), işsizlik ve maliye politikası yoktur. Modelde reel kredi faiz şokuyla düşmez; gecikmeli üretim etkisinin bir kısmı eksik kalır.
 - Yabancı enflasyon sıfır varsayılmaktadır (yurt dışı fiyatlar dışsal ve sabit).
 - 2023 sonrası dönem tahmini 12 gözleme dayanır; yalnızca yön bilgisi verir.
 - LP-IV'de faiz şokunun etki anında zayıf bir price puzzle görülür.
 
 ## Veri kaynakları
 
-- TCMB EVDS: GSYH, özel tüketim, TÜFE, politika faizi, reel efektif kur, sektörel Yİ-ÜFE ve sanayi üretimi
+- TCMB EVDS: GSYH, özel tüketim, TÜFE, politika faizi, reel efektif kur, sektörel Yİ-ÜFE ve sanayi üretimi, mevduat bankaları kredileri, Banka Kredileri Eğilim Anketi
 - TÜİK: 2023 girdi-çıktı, ithalat kullanım ve ithalat girdi-çıktı tabloları
 - OECD: AB-4 öncü göstergesi
 - Brent petrol fiyatı (`model/data/foreign.csv`)
