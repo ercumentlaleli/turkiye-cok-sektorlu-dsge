@@ -10,3 +10,4 @@ model/lp*.npy
 model/*.log
 model/ms_chain*.npy
 model/chains_v3/
+model/chains_v4A/
