@@ -89,7 +89,7 @@ with tabs[6]:
         st.markdown("**Dönem ortalaması rejim olasılıkları**")
         st.dataframe(rp, width="stretch")
         img("ms_1_rejim_olasiliklari.png", "Filtrelenmiş rejim olasılıkları")
-        img("ms_2_rejim_irf.png", "Rejime göre etki-tepkiler")
+        img("ms_2_rejim_irf.png", "Rejime göre etki-tepkiler: TÜFE, GSYH ve yatırımda yıllık büyüme oranları (bir yıl önceki çeyreğe göre değişim, puan)")
         t = pd.read_csv(MODEL_DIR / "ms_posterior_table.csv").rename(columns={"Unnamed: 0": "Parametre", "prior": "Önsel",
             "prior_mean": "Önsel ort.", "post_mean": "Posterior ort.", "p05": "%5", "p95": "%95", "rhat": "R-hat"})
         st.markdown("**Posterior tablo** (A2_: oynak politika rejimi; B2_: yüksek enflasyon rejimi; off_: rejime özgü nominal sabitler; "

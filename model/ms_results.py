@@ -44,11 +44,14 @@ fig.suptitle("Rejim değişkenli model: filtrelenmiş rejim olasılıkları (pos
 fig.tight_layout(rect=(0, 0, 1, 0.94)); fig.savefig("ms_1_rejim_olasiliklari.png", dpi=150); plt.close(fig)
 
 # rejime göre etki-tepkiler (rejimde kalındığı varsayımıyla; beklentiler rejim değişimini içerir)
-H = 13; LABS = ["Sistematik politika, normal fiyatlama", "Sistematik politika, yüksek enflasyon", "Oynak politika, normal fiyatlama", "Oynak politika, yüksek enflasyon"]
+# Düzeyler yerine yıllık büyüme oranları: x_t − x_{t−4} (şok öncesi değerler sıfır). TÜFE için bu yıllık enflasyondur.
+H = 21; LABS = ["Sistematik politika, normal fiyatlama", "Sistematik politika, yüksek enflasyon", "Oynak politika, normal fiyatlama", "Oynak politika, yüksek enflasyon"]
 COLS = [BLUE, ORANGE, AQUA, GRAY]
 SH = [("e_m", "Faiz +1 puan"), ("e_rstar", "Kur primi: TL reel %1 değer kaybı"), ("e_oil", "Brent +%10")]
-VS = [("pi", 4, "TÜFE enfl. (yıllık puan)"), ("y", 1, "GSYH (%)"), ("i", 4, "Politika faizi (yıllık puan)")]
+VS = [("cpi", "TÜFE yıllık enflasyon (puan)"), ("y", "GSYH yıllık büyüme (puan)"), ("inv", "Yatırım yıllık büyüme (puan)")]
 IX = MS.IX
+def yoy(x):   # düzey sapması -> yıllık büyüme sapması
+    lag = np.concatenate([np.zeros(x.shape[:-1] + (4,)), x[..., :-4]], axis=-1); return x - lag
 store = {s: {r: [] for r in range(MS.S)} for s, _ in SH}
 for th in sel[:100]:
     plist, Pi, d = E.regime_params(th); sol = MS.solve_ms(plist, Pi)
@@ -61,24 +64,25 @@ for th in sel[:100]:
             for t in range(1, H): z[t] = P @ z[t - 1]
             nv, tgt = {"e_m": ("i", 0.25), "e_rstar": ("q", 1.0), "e_oil": ("oil", 10.0)}[sh]
             if abs(z[0, IX[nv]]) < 1e-10: continue
-            store[sh][r].append(z * tgt / z[0, IX[nv]])
+            z = z * tgt / z[0, IX[nv]]
+            store[sh][r].append({"cpi": yoy(np.cumsum(z[:, IX["pi"]])), "y": yoy(z[:, IX["y"]]), "inv": yoy(z[:, IX["inv"]])})
 fig, axes = plt.subplots(3, 3, figsize=(11, 8.4)); xx = np.arange(H); summ_irf = {}
 for i, (sh, sl) in enumerate(SH):
     summ_irf[sh] = {}
-    for j, (v, m, vl) in enumerate(VS):
+    for j, (v, vl) in enumerate(VS):
         ax = axes[i, j]; ax.axhline(0, color=MUTED, lw=0.8)
         for r in range(MS.S):
             if not store[sh][r]: continue
-            b = m * np.array(store[sh][r])[:, :, IX[v]]
-            ax.plot(xx, np.median(b, 0), color=COLS[r], lw=2, label=LABS[r])
-            summ_irf[sh].setdefault(LABS[r], {})[v] = {"h0": round(float(np.median(b[:, 0])), 2), "sum8": round(float(np.median(b[:, :8].sum(1))) / (4 if v != "y" else 1), 2)}
+            b = np.array([o[v] for o in store[sh][r]]); md = np.median(b, 0)
+            ax.plot(xx, md, color=COLS[r], lw=2, label=LABS[r])
+            summ_irf[sh].setdefault(LABS[r], {})[v] = {f"h{h}": round(float(md[h]), 2) for h in (0, 2, 4, 6, 8, 12, 20)}
         if i == 0: ax.set_title(vl, loc="left", color=INK, fontsize=10)
         if j == 0: ax.set_ylabel(sl, color=INK, fontsize=9)
-        ax.set_xlim(0, H - 1); ax.set_xticks([0, 4, 8, 12])
+        ax.set_xlim(0, H - 1); ax.set_xticks([0, 4, 8, 12, 16, 20])
         if i == 2: ax.set_xlabel("Çeyrek")
 axes[0, 0].legend(frameon=False, fontsize=7.5, labelcolor=INK2)
-fig.suptitle("Rejime göre etki-tepkiler (posterior medyan; ajanlar rejim değişimini beklentilerine yansıtır)", x=0.01, ha="left",
-             fontsize=11.5, color=INK, fontweight="bold")
+fig.suptitle("Rejime göre etki-tepkiler: yıllık büyüme oranları (posterior medyan; ajanlar rejim değişimini beklentilerine yansıtır)",
+             x=0.01, ha="left", fontsize=11, color=INK, fontweight="bold")
 fig.tight_layout(rect=(0, 0, 1, 0.95)); fig.savefig("ms_2_rejim_irf.png", dpi=150); plt.close(fig)
 
 per = {"2006Q1-2019Q4": slice("2006Q1", "2019Q4"), "2021Q1-2023Q2": slice("2021Q1", "2023Q2"), "2023Q3-2026Q2": slice("2023Q3", "2026Q2")}
