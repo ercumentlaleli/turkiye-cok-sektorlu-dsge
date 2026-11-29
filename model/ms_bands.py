@@ -41,6 +41,9 @@ for s in ex["shocks"]:
     s["P_band"] = np.round(np.percentile(np.array(st["P"]), Q, axis=0), nd).tolist()     # [q][sektör][ufuk]
     s["Y_band"] = np.round(np.percentile(np.array(st["Y"]), Q, axis=0), nd).tolist()
     s["macro_band"] = {MKEY.get(m, m): np.round(np.percentile(np.array(st[m]), Q, axis=0), nd).tolist() for m in MAC}
+    for m in ("y", "inv"):   # önceki çeyreğe göre büyüme bantları (çekiliş bazında fark alınarak)
+        g = np.diff(np.array(st[m]), axis=1, prepend=0.0)
+        s["macro_band"][m + "_g"] = np.round(np.percentile(g, Q, axis=0), nd).tolist()
 ex["band_info"] = dict(n_draws=ok, quantiles=Q, center="posterior ortalama parametrelerle çözüm")
 json.dump(ex, open(MODEL_DIR / "explorer_data.json", "w", encoding="utf-8"), ensure_ascii=False)
 print("explorer_data.json güncellendi")

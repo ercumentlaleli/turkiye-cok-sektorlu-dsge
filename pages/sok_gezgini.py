@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from app_utils import FOOTNOTE, LINE, decimals, fmt, load_explorer, macro_lines, sector_bar
+from app_utils import FOOTNOTE, GROWTH_PANELS, LINE, add_growth, decimals, fmt, load_explorer, macro_lines, sector_bar
 
 
 D = load_explorer()
@@ -29,7 +29,7 @@ with st.sidebar:
     st.caption("Diğer sayfalar: canlı senaryo analizi, model sonuçları ve metodoloji (soldaki menü).")
 
 s = shocks[idx]
-m = s["macro"]
+m = add_growth(s["macro"])
 isP = var == "Fiyat düzeyi"
 vals = np.array([row[h] for row in (s["P"] if isP else s["Y"])])
 ghost = np.array([row[h] for row in s["P_nonet"]]) if (isP and ghost_on) else None
@@ -39,8 +39,8 @@ if band_on and (s.get("P_band") if isP else s.get("Y_band")):
     band = (np.array([row[h] for row in B[1]]), np.array([row[h] for row in B[2]]))
 
 # KPI satırı
-k = [("TÜFE düzeyi (%)", m["cpi"][h]), ("TÜFE enflasyonu (yıllık puan)", m["pi"][h]), ("GSYH (%)", m["y"][h]),
-     ("Yatırım (%)", m["inv"][h]), ("Politika faizi (yıllık puan)", m["i"][h]), ("Reel kur (%)", m["q"][h])]
+k = [("TÜFE enfl. (yıllık)", m["pi"][h]), ("GSYH büyümesi (ç/ç)", m["y_g"][h]),
+     ("Yatırım büyümesi (ç/ç)", m["inv_g"][h]), ("Politika faizi", m["i"][h]), ("Reel kur (%)", m["q"][h])]
 d = decimals([x for _, x in k])
 cols = st.columns(len(k))
 for c, (lab, v) in zip(cols, k):
@@ -52,7 +52,7 @@ with left:
     st.plotly_chart(sector_bar(SECT, LAB, vals, ghost, title=title, band=band), width="stretch")
 with right:
     st.subheader("Makro tepkiler")
-    for fig in macro_lines([("Tam model", m, LINE, False)], h_mark=h, bands=s.get("macro_band") if band_on else None):
+    for fig in macro_lines([("Tam model", m, LINE, False)], h_mark=h, bands=s.get("macro_band") if band_on else None, panels=GROWTH_PANELS):
         st.plotly_chart(fig, width="stretch")
 
 st.subheader(f"En çok etkilenen sektörler — {h}. çeyrek")
@@ -75,4 +75,4 @@ with st.expander("Tüm sektörler ve tüm ufuklar (indirilebilir tablo)"):
     st.dataframe(full.round(4), width="stretch")
     st.download_button("CSV indir", full.to_csv().encode("utf-8"), file_name=f"{s['id']}_{'fiyat' if isP else 'uretim'}.csv")
 
-st.caption(FOOTNOTE)
+st.caption("Ç/ç: önceki çeyreğe göre. Makro grafiklerde GSYH ve yatırım, önceki çeyreğe göre büyüme oranındaki sapma olarak (yıllıklandırılmamış, puan) gösterilmektedir. " + FOOTNOTE)

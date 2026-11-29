@@ -24,6 +24,22 @@ MACRO_PANELS = [
     ("i", "Politika faizi (yıllık puan)"),
     ("q", "Reel kur (%, + = TL değer kaybı)"),
 ]
+# Şok gezgini: düzeyler yerine önceki çeyreğe göre büyüme oranları
+GROWTH_PANELS = [
+    ("pi", "TÜFE enflasyonu (yıllık puan)"),
+    ("y_g", "GSYH büyümesi (önceki çeyreğe göre, puan)"),
+    ("inv_g", "Yatırım büyümesi (önceki çeyreğe göre, puan)"),
+    ("i", "Politika faizi (yıllık puan)"),
+    ("q", "Reel kur (%, + = TL değer kaybı)"),
+]
+
+
+def add_growth(m):
+    """Düzey sapmalarından önceki çeyreğe göre büyüme sapmaları (şok öncesi değer sıfır)."""
+    out = dict(m)
+    for k in ("y", "inv"):
+        out[k + "_g"] = np.diff(np.asarray(m[k], float), prepend=0.0).tolist()
+    return out
 
 
 @st.cache_data
@@ -68,10 +84,11 @@ def sector_bar(sectors, labels, vals, ghost=None, ghost_name="Ağsız model", ti
     return fig
 
 
-def macro_lines(series_list, h_mark=None, height=190, bands=None):
+def macro_lines(series_list, h_mark=None, height=190, bands=None, panels=None):
     """series_list: [(etiket, dict(key->list), renk, kesikli)]; bands: {anahtar: [q05, q16, q84, q95]} (posterior bantları)"""
     figs = []
-    for key, title in MACRO_PANELS:
+    panels = panels or MACRO_PANELS
+    for key, title in panels:
         fig = go.Figure()
         if bands is not None and key in bands:
             q = bands[key]; x = list(range(len(q[0])))
@@ -86,7 +103,7 @@ def macro_lines(series_list, h_mark=None, height=190, bands=None):
         if h_mark is not None:
             fig.add_vline(x=h_mark, line_color=MUTED, line_dash="dot")
         fig.update_layout(title=dict(text=title, font=dict(size=13)), height=height, margin=dict(l=10, r=10, t=35, b=25),
-                          showlegend=len(series_list) > 1 and key == "cpi", legend=dict(orientation="h", y=-0.25),
+                          showlegend=len(series_list) > 1 and key == panels[0][0], legend=dict(orientation="h", y=-0.25),
                           plot_bgcolor="rgba(0,0,0,0)")
         fig.update_xaxes(title=None, gridcolor="#eeeeea", dtick=4)
         fig.update_yaxes(gridcolor="#eeeeea")
