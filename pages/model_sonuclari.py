@@ -87,9 +87,9 @@ with tabs[6]:
     st.markdown("**Markov rejim değişkenli DSGE (2006Ç1–2026Ç2).** İki bağımsız zincir: para politikası (sistematik/oynak) ve fiyatlama "
                 "(normal/yüksek enflasyon); toplam dört rejim. Farmer-Waggoner-Zha çözümü ve Kim filtresiyle tahmin edilmiştir. "
                 "Ajanlar rejim değişimi olasılığını beklentilerine yansıtır. Salgın çeyrekleri (2020Ç2–Ç4) eksik veri sayılmıştır.")
-    st.info("Posterior iki tepelidir. Raporlanan mod (olasılık kütlesinin yaklaşık %90'ı) yüksek enflasyon fiyatlama rejimini "
-            "2022Ç1–2023Ç3 ile sınırlar. Daha düşük kütleli alternatif modda bu rejim 2026'ya kadar sürer ve yerli fiyat katılığı yaklaşık "
-            "0,6'dır; bu sonuç 2023–26 alt dönem tahminine yakındır.")
+    st.info("Model v5. Yüksek enflasyon fiyatlama rejimi 2022Ç1–2023Ç3 ile sınırlıdır; 2023Ç4'ten itibaren fiyatlama normale döner. "
+            "Posterior bu rejimin fiyat katılığında iki tepelidir (0,84 ve 0,68; çekilişlerin yaklaşık %29'u ikinci tepede), ancak iki "
+            "tepe aynı rejim kronolojisini verir. Dört zincir × 32.000 çekiliş; en yüksek R-hat 1,04.")
     pm = MODEL_DIR / "ms_summary.json"
     if pm.exists():
         ms = json.load(open(pm, encoding="utf-8"))

@@ -41,7 +41,7 @@ model/
   ms_experiments.py       Karşı-olgusal deneyler ve gezgin verisi (explorer_data.json)
   msdsge.py, step_ms.py, ms_results.py  Markov rejim değişkenli DSGE (2006–2026; Farmer-Waggoner-Zha çözümü, Kim filtresi)
   data/                   EVDS ve dış veriler (financial.csv: reel yatırım ve ticari kredi faizi), data/io/ altında TÜİK girdi-çıktı tabloları
-docs/                     Teknik not (56 sayfa) ve şok tanımlaması eki (Word)
+docs/                     Teknik not (65 sayfa) ve şok tanımlaması eki (Word)
 ```
 
 ## Yeniden üretim sırası
@@ -54,7 +54,7 @@ Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne g�
 3. `python model/ssk.py` ve ardından `python model/ssk_fig.py`: sektörel uydu denklemleri.
 4. `python model/lpiv.py` ve ardından `python model/compare.py`: LP-IV sağlaması.
 5. Sırayla `python model/parse_io.py`, `io_agg.py`, `network.py`, `calvo_est.py`, `ms_experiments.py`, `ms_bands.py`: çok sektörlü model ve belirsizlik bantları.
-6. `python model/step_ms.py mode`, dört zincir için `python model/step_ms.py chain <1-4> 16000` ve `python model/ms_results.py`: rejim değişkenli tahmin. Posterior iki tepeli olduğundan raporlanan zincirler yüksek kütleli moddan başlatılmıştır (`ms_mode.json`); `ms_results.py` ilk 8.000 çekilişi atar. Zincirler `.gitignore`'dadır; inceltilmiş çekilişler `ms_draws.npy`'dedir.
+6. `python model/step_ms.py mode post`, dört zincir için `python model/step_ms.py chain <1-4> 16000` ve ardından `python model/step_ms.py cont <1-4> 16000` (zincirleri 32.000 çekilişe uzatır), son olarak `python model/ms_results.py`: rejim değişkenli tahmin. `ms_results.py` ilk 8.000 çekilişi atar. Zincirler `.gitignore`'dadır; inceltilmiş çekilişler `ms_draws.npy`'dedir.
 
 ## Başlıca sonuçlar
 
@@ -64,7 +64,7 @@ Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne g�
 - **Şokların payı (4 çeyrek):** TÜFE dalgalanmasının %41'i kur primi, %38'i yerli maliyet, %8'i para politikası şoklarından gelir. GSYH'de yatırım etkinliği %30, yurt içi talep %21, yerli maliyet %18, net servet (finansal) %12, para politikası %7 paya sahiptir; yatırımda net servet şokunun payı %47'dir.
 - **Kur primi ve döviz borcu:** Firma borcunun yaklaşık %36'sı döviz cinsidir; bu kanalla kur primi şoku daraltıcıdır (1 standart sapmalık şokta GSYH zirve etkisi −%0,79, yatırım −%4,7).
 - **2023–2026 rejimi:** Yerli fiyat katılığı 0,88'den 0,57'ye düşer, yerli maliyet şoklarının oynaklığı yaklaşık 2,5 katına çıkar; faiz şokunun etki anındaki yıllık dezenflasyon etkisi yaklaşık 0,7 puandır (2006–19'da 1,4).
-- **Rejim değişkenli tahmin (2006–2026):** Posterior iki tepelidir; raporlanan mod olasılık kütlesinin yaklaşık %90'ını taşır. Bu modda yüksek enflasyon fiyatlama rejimi 2022Ç1–2023Ç3 dönemiyle sınırlıdır: fiyat katılığı 0,88'den 0,70'e iner, yerli maliyet şoku oynaklığı yaklaşık 4 katına çıkar, politika faizi enflasyona göre belirgin biçimde düşük kalır. 2023Ç4'ten itibaren fiyatlama normal rejime döner. Alternatif modda (kütlenin yaklaşık %10'u) yüksek enflasyon rejimi 2026'ya kadar sürer; bu, 2023–26 alt dönem tahminiyle uyumludur. İkinci politika rejiminde enflasyona tepki 1,48'den 1,00'e düşer (Taylor ilkesinin sınırı), faiz şoku oynaklığı yaklaşık 2,7 katına çıkar. Bu rejimin olasılığı 2021Ç4–2022Ç3 ve 2023Ç3–2026Ç2 dönemlerinde 1'e yakındır; rejim politikanın yönünü değil, kurala göre davranışını ölçer. Faiz +1 puan şoku çeyreklik TÜFE enflasyonunu etki anında normal fiyatlamada 0,33–0,37 puan, yüksek enflasyon rejiminde 0,46–0,51 puan düşürür. Çeyreklik GSYH büyümesi etki anında yaklaşık 0,3 puan düşer ve bir yıl içinde sıfıra döner.
+- **Rejim değişkenli tahmin (2006–2026, v5):** Yüksek enflasyon fiyatlama rejimi 2022Ç1–2023Ç3 dönemiyle sınırlıdır: fiyat katılığı 0,88'den 0,80'e (%90 aralık 0,63–0,89) iner, yerli maliyet şoku oynaklığı yaklaşık 4 katına çıkar, politika faizi enflasyona göre belirgin biçimde düşük kalır. 2023Ç4'ten itibaren fiyatlama normal rejime döner. Posterior bu rejimin fiyat katılığında iki tepelidir (0,84 ve 0,68; çekilişlerin yaklaşık %29'u ikinci tepede), ancak iki tepe aynı rejim kronolojisini verir; v4'teki, yüksek enflasyon rejiminin 2026'ya kadar sürdüğü alternatif mod v5'te görülmez. İkinci politika rejiminde enflasyona tepki 1,54'ten 1,02'ye düşer (Taylor ilkesinin sınırı), faiz şoku oynaklığı yaklaşık 3,5 katına çıkar. Bu rejimin olasılığı 2021Ç4–2022Ç3 ve 2023Ç3–2026Ç2 dönemlerinde 1'e yakındır; rejim politikanın yönünü değil, kurala göre davranışını ölçer. Faiz +1 puan şoku çeyreklik TÜFE enflasyonunu etki anında normal fiyatlamada 0,35–0,36 puan, yüksek enflasyon rejiminde 0,38–0,42 puan düşürür. Çeyreklik GSYH büyümesi etki anında yaklaşık 0,3 puan düşer ve bir yıl içinde sıfıra döner. Dört zincir × 32.000 çekiliş; en yüksek R-hat 1,04.
 - **Fiyat katılığı heterojenliği:** Fedakârlık oranını yaklaşık %50 artırır (2,63'e karşı 1,72). Girdi-çıktı ağının makro şoklara etkisi sınırlıdır; asıl rolü girdi sağlayıcı sektörlerdeki maliyet şoklarını büyütmesidir.
 - **Doğrulama:** SSK ile LP-IV, faiz şokunun 4 çeyrekteki fiyat etkisinde sıralamada ρ = 0,52, işarette %96 uyumludur; sanayi üretiminde 8 çeyrekte sıralama da örtüşür (ρ = 0,40). LP-IV'deki gecikmeli GSYH etkisinin (8 çeyrekte −%2,6) zirvede yaklaşık üçte biri, 8. çeyrekte altıda biri v5 modelinde yakalanmaktadır.
 
