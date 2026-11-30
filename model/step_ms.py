@@ -51,3 +51,18 @@ elif stage == "chain":
             print(f"ms_chain{seed} {it+1} acc={acc/(it+1):.3f} lp={lpx:.1f} t={time.time()-t0:.0f}s", flush=True)
             np.save(f"ms_chain{seed}.npy", draws[:it + 1])
     np.save(f"ms_chain{seed}.npy", draws)
+elif stage == "cont":   # mevcut zinciri son çekilişten sürdür (modlar arası yavaş geçiş için)
+    seed, nd = int(sys.argv[2]), int(sys.argv[3])
+    cov = np.load("ms_cov.npy"); Lc = np.linalg.cholesky(cov)
+    old = np.load(f"ms_chain{seed}.npy"); n0 = len(old)
+    rng = np.random.default_rng(1000 + seed + n0)
+    x = old[-1].copy(); lpx = E.logpost(x)
+    draws = np.vstack([old, np.zeros((nd, len(x)))]); acc = 0; t0 = time.time(); scale = 0.3
+    for it in range(nd):
+        y = x + scale * Lc @ rng.standard_normal(len(x)); lpy = E.logpost(y)
+        if np.log(rng.uniform()) < lpy - lpx: x, lpx = y, lpy; acc += 1
+        draws[n0 + it] = x
+        if (it + 1) % 1000 == 0:
+            print(f"ms_chain{seed} {n0+it+1} acc={acc/(it+1):.3f} lp={lpx:.1f} t={time.time()-t0:.0f}s", flush=True)
+            np.save(f"ms_chain{seed}.npy", draws[:n0 + it + 1])
+    np.save(f"ms_chain{seed}.npy", draws)
