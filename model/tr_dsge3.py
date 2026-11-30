@@ -24,11 +24,19 @@ MODEL_DIR = Path(__file__).resolve().parent  # model/ klasörü
 import numpy as np
 import scipy.linalg as la
 
+# v6 blokları (her biri BASE["v6"] içindeki anahtarla açılır; tümü kapalıyken model v5 ile aynıdır)
+#  kb: banka sermayesi, csp: kalıcı kredi arzı (standart) şoku süreci, mpp: makroihtiyati araç,
+#  co/cr: Ricardocu / elden ağza hanehalkı tüketimi, g: kamu tüketimi, tax: vergi geliri, bg: kamu borcu/GSYH, adm: yönetilen fiyat/dolaylı vergi,
+#  fxi: TCMB net döviz satışı (GSYH %), res: net rezerv stoku (GSYH %), dol: hanehalkı döviz mevduatı payı,
+#  pbar: algılanan uzun dönem enflasyon (öğrenme), piW: nominal ücret enflasyonu, mw: asgari ücret şoku süreci
+V6_VARS = ["kb", "csp", "mpp", "co", "cr", "g", "tax", "bg", "adm", "fxi", "res", "dol", "pbar", "piW", "mw"]
+V6_SHOCKS = ["e_kb", "e_csp", "e_mpp", "e_g", "e_adm", "e_fxi", "e_dol", "e_pb", "e_mw"]
+
 VARS = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "mc", "w",
         "nx", "nfa", "rr",
         "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "tt", "invu", "invc", "lc",
-        "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
-SHOCKS = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
+        "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"] + V6_VARS
+SHOCKS = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"] + V6_SHOCKS
 IX = {v: k for k, v in enumerate(VARS)}
 SX = {v: k for k, v in enumerate(SHOCKS)}
 
@@ -85,13 +93,128 @@ BASE = dict(
     rho_L=0.5,    # kredi limitinin gecikmeli ayarlanması (Iacoviello-Guerrieri tipi borç limiti ataleti)
     crd_flow=2,   # 2: karma kredi stoku = (1-om_c)*BGG borcu (QK - N) + om_c*kısıtlı firma kredisi (mod karşılaştırmasında en iyi);
                   # 1: akım + kur değerlemesi; 0: v4 tanımı b* = QK - N
+    # --- v6 blok anahtarları (0 = kapalı; tümü 0 iken model v5'tir)
+    v6_bank=0, v6_mpp=0, v6_fis=0, v6_fx=0, v6_exp=0, v6_wage=0,
+    # (1) banka sermayesi ve kredi arzı (Gerali-Neri-Sessa-Signoretti 2010 çizgisinde, indirgenmiş):
+    #   kb = th_b*kb(-1) + (1-th_b)*bl + xi_s*spr - xi_i*(i - i(-1)) + xi_n*n + e_kb
+    #   (kâr marjı sermayeyi artırır; faiz artışı vade uyumsuzluğu nedeniyle sermayeyi aşındırır; firma net servetindeki düşüş
+    #   takipteki alacakları artırır). Kredi standartları (dış finansman primi) banka kaldıracına (bl - kb) ve kalıcı kredi arzı
+    #   şokuna (csp) bağlıdır.
+    th_b=0.90, xi_s=1.0, xi_i=2.0, xi_n=0.10, kap_b=0.05, rho_csp=0.95, sd_kb=1.0, sd_csp=0.05,
+    # (2) makroihtiyati araç (zorunlu karşılık, kredi büyüme sınırı, risk ağırlıkları; kredi maliyetini artırır):
+    #   mpp = rho_mp*mpp(-1) + (1-rho_mp)*phi_mc*(bl - bl(-1)) + e_mpp
+    rho_mp=0.7, phi_mc=0.05, sd_mpp=0.05,
+    # (3) maliye: kamu tüketimi (gy), elden ağza hanehalkları (lam_r), vergi kuralı, kamu borcu, yönetilen fiyat/dolaylı vergi şoku
+    gy=0.15, ty=0.15, by=1.4, lam_r=0.3, rho_g=0.8, phi_gb=0.02, rho_tx=0.8, phi_tb=0.3, rho_adm=0.2, sd_g=1.0, sd_adm=0.3,
+    # (4) kur müdahalesi ve dolarizasyon: kap_fx: sterilize döviz satışının risk primini düşürme etkisi; chi_res: rezerv stokunun
+    #   risk primine etkisi; chi_dol: hanehalkı döviz talebinin (dolarizasyon artışı) kura baskısı
+    kap_fx=0.3, chi_res=0.01, chi_dol=0.05, rho_fx=0.5, phi_fq=0.1, rho_res=0.98, rho_dol=0.8, psi_dp=0.5, psi_dq=0.0,
+    s_fx=0.4, sd_fxi=0.5, sd_dol=1.0,
+    # (5) beklentiler: fiyat ve ücret belirleyenlerin om_x kadarı rasyonel, kalanı algılanan uzun dönem enflasyonu (pbar) bekler;
+    #   pbar geçmiş enflasyondan sabit kazançla (g_c) öğrenilir ve güvenilirlik şokuna (e_pb) maruzdur
+    om_x=1.0, g_c=0.05, sd_pb=0.1,
+    # (6) nominal ücret katılığı (Erceg-Henderson-Levin 2000), geçmiş enflasyona endeksleme ve asgari ücret şoku
+    thW=0.6, iW=0.5, epsW=6.0, rho_mw=0.3, sd_mw=0.5,
 )
 
 def shares(p):
     """Durağan durum payları: rk = 1/beta - 1 + delta,  I/Y = delta*K/Y = delta*kap/rk"""
     rk = 1 / p["beta"] - 1 + p["delk"]
     iy = p["delk"] * p["kap"] / rk
-    return iy, 1 - iy, 1 - p["beta"] * (1 - p["delk"])   # iy, cy, varpi (getiride kira payı)
+    gy = p.get("gy", 0.0) if p.get("v6_fis", 0) else 0.0
+    return iy, 1 - iy - gy, 1 - p["beta"] * (1 - p["delk"])   # iy, cy, varpi (getiride kira payı)
+
+
+def v6_terms(p):
+    """v6 bloklarının mevcut denklemlere eklediği terimler (tr_dsge3 ve çok sektörlü model ortak kullanır)."""
+    om = p.get("om_x", 1.0) if p.get("v6_exp", 0) else 1.0
+    fx = p.get("v6_fx", 0)
+    gy = p.get("gy", 0.0) if p.get("v6_fis", 0) else 0.0
+    return dict(
+        om=om,   # beklenen enflasyonda rasyonel pay: E~ x(+1) = om*E x(+1) + (1-om)*pbar
+        uip={("fxi", 0): p.get("kap_fx", 0.0) * fx, ("res", 0): p.get("chi_res", 0.0) * fx,
+             ("dol", 0): -p.get("chi_dol", 0.0) * fx, ("dol", -1): p.get("chi_dol", 0.0) * fx},
+        gy=gy,
+        spr={("kb", 0): 1.0, ("bl", 0): -1.0},   # (1-rho_spr)*kap_b ile çarpılır
+        kap_b=p.get("kap_b", 0.0) if p.get("v6_bank", 0) else 0.0,
+        csp=1.0 if p.get("v6_bank", 0) else 0.0, mpp=1.0 if p.get("v6_mpp", 0) else 0.0)
+
+
+def nkpc_expect(T, var, beta, om):
+    """NKPC'deki -beta*E x(+1) terimini melez beklentiyle yazar: -beta*om*x(+1) - beta*(1-om)*pbar."""
+    T[(var, 1)] = T.get((var, 1), 0.0) - beta * om
+    if om < 1: T[("pbar", 0)] = T.get(("pbar", 0), 0.0) - beta * (1 - om)
+    return T
+
+
+def v6_equations(eq, p, cy):
+    """v6 bloklarının yeni denklemleri (15 denklem: V6_VARS). Kapalı bloklarda değişkenler sıfıra sabitlenir."""
+    b = p["beta"]
+    # (1) banka sermayesi ve kalıcı kredi arzı şoku
+    if p.get("v6_bank", 0):
+        tb = p["th_b"]
+        eq({("kb", 0): 1, ("kb", -1): -tb, ("bl", 0): -(1 - tb), ("spr", 0): -p["xi_s"], ("i", 0): p["xi_i"], ("i", -1): -p["xi_i"],
+            ("n", 0): -p["xi_n"]}, {"e_kb": -1})
+        eq({("csp", 0): 1, ("csp", -1): -p["rho_csp"]}, {"e_csp": -1})
+    else:
+        eq({("kb", 0): 1}); eq({("csp", 0): 1})
+    # (2) makroihtiyati araç: kredi büyümesine tepki
+    if p.get("v6_mpp", 0):
+        rm = p["rho_mp"]
+        eq({("mpp", 0): 1, ("mpp", -1): -rm, ("bl", 0): -(1 - rm) * p["phi_mc"], ("bl", -1): (1 - rm) * p["phi_mc"]}, {"e_mpp": -1})
+    else:
+        eq({("mpp", 0): 1})
+    # (3) maliye
+    if p.get("v6_fis", 0):
+        lr, gy, ty, by = p["lam_r"], p["gy"], p["ty"], p["by"]
+        Ot = ty / cy; Ow = 1 + Ot
+        eq({("c", 0): 1, ("co", 0): -(1 - lr), ("cr", 0): -lr})                       # toplam tüketim
+        eq({("cr", 0): 1, ("w", 0): -Ow, ("l", 0): -Ow, ("tax", 0): Ot})              # elden ağza: emek geliri - vergi
+        eq({("g", 0): 1, ("g", -1): -p["rho_g"], ("bg", -1): (1 - p["rho_g"]) * p["phi_gb"]}, {"e_g": -1})
+        rt = p["rho_tx"]                                                               # vergi: otomatik dengeleyici + borç kuralı
+        eq({("tax", 0): 1, ("y", 0): -1, ("tax", -1): -rt, ("y", -1): rt, ("bg", -1): -(1 - rt) * p["phi_tb"]})
+        eq({("bg", 0): 1, ("bg", -1): -1 / b, ("i", -1): -by, ("pi", 0): by, ("y", 0): by + gy - ty, ("y", -1): -by,
+            ("g", 0): -gy, ("tax", 0): ty})                                            # borç/GSYH birikimi
+        eq({("adm", 0): 1, ("adm", -1): -p["rho_adm"]}, {"e_adm": -1})
+    else:
+        eq({("c", 0): 1, ("co", 0): -1}); eq({("cr", 0): 1}); eq({("g", 0): 1}); eq({("tax", 0): 1}); eq({("bg", 0): 1})
+        eq({("adm", 0): 1})
+    # (4) kur müdahalesi, rezervler, dolarizasyon
+    if p.get("v6_fx", 0):
+        rf = p["rho_fx"]
+        eq({("fxi", 0): 1, ("fxi", -1): -rf, ("q", 0): -(1 - rf) * p["phi_fq"], ("q", -1): (1 - rf) * p["phi_fq"]}, {"e_fxi": -1})
+        eq({("res", 0): 1, ("res", -1): -p["rho_res"], ("fxi", 0): 1})
+        rd = p["rho_dol"]
+        eq({("dol", 0): 1, ("dol", -1): -rd, ("pi", 1): -(1 - rd) * p["psi_dp"], ("de", 0): -(1 - rd) * p["psi_dq"]}, {"e_dol": -1})
+    else:
+        eq({("fxi", 0): 1}); eq({("res", 0): 1}); eq({("dol", 0): 1})
+    # (5) algılanan uzun dönem enflasyon (sabit kazançlı öğrenme + güvenilirlik şoku)
+    if p.get("v6_exp", 0):
+        gc = p["g_c"]
+        eq({("pbar", 0): 1, ("pbar", -1): -(1 - gc), ("pi", -1): -gc}, {"e_pb": -1})
+    else:
+        eq({("pbar", 0): 1})
+    # (6) nominal ücret: reel ücret özdeşliği w = w(-1) + piW - pi (her zaman) ve asgari ücret şoku süreci
+    eq({("piW", 0): 1, ("w", 0): -1, ("w", -1): 1, ("pi", 0): -1})
+    if p.get("v6_wage", 0):
+        eq({("mw", 0): 1, ("mw", -1): -p["rho_mw"]}, {"e_mw": -1})
+    else:
+        eq({("mw", 0): 1})
+
+
+def wage_eq(eq, p, om):
+    """Ücret denklemi: v6_wage=1 ise endeksli nominal ücret Phillips eğrisi, değilse reel ücret katılığı (Blanchard-Galí)."""
+    b, sg, h, ph = p["beta"], p["sigma"], p["h"], p["phi"]
+    if p.get("v6_wage", 0):
+        tw, iw = p["thW"], p["iW"]
+        lw = (1 - tw) * (1 - b * tw) / (tw * (1 + p["epsW"] * ph))
+        T = {("piW", 0): 1, ("pi", -1): -iw, ("pi", 0): b * iw, ("w", 0): lw, ("l", 0): -lw * ph,
+             ("c", 0): -lw * sg / (1 - h), ("c", -1): lw * sg * h / (1 - h), ("mw", 0): -1}
+        eq(nkpc_expect(T, "piW", b, om))
+    else:
+        rw = p["rho_w"]
+        eq({("w", 0): 1, ("w", -1): -rw, ("l", 0): -(1 - rw) * ph,
+            ("c", 0): -(1 - rw) * sg / (1 - h), ("c", -1): (1 - rw) * sg * h / (1 - h)})
 
 
 def build(p):
@@ -112,16 +235,15 @@ def build(p):
     lamH = (1 - p["thH"]) * (1 - b * p["thH"]) / p["thH"]
     lamF = (1 - p["thF"]) * (1 - b * p["thF"]) / p["thF"]
 
-    # 1 Euler (habit + talep şoku)
+    V6 = v6_terms(p); omx = V6["om"]
+    # 1 Euler (habit + talep şoku); v6: Ricardocu hanehalkları (co; maliye bloğu kapalıyken co = c)
     #   Hanehalkının karşılaştığı faiz = politika faizi + zeta * ülke risk primi
-    eq({("c", 0): 1 + h, ("c", -1): -h, ("c", 1): -1,
+    eq({("co", 0): 1 + h, ("co", -1): -h, ("co", 1): -1,
         ("i", 0): (1 - h) / sg, ("prem", 0): p["zeta"] * (1 - h) / sg,
         ("pi", 1): -(1 - h) / sg, ("d", 0): -1, ("nfa", 0): -(1 - h) / sg * p.get("chi_c", 0.0)})
     # 2a Reel ücret (TÜFE cinsinden): w = rho_w*w(-1) + (1-rho_w)*MRS,
-    #    MRS = phi*(y-a) + sigma/(1-h)*(c - h c(-1))
-    rw = p["rho_w"]
-    eq({("w", 0): 1, ("w", -1): -rw, ("l", 0): -(1 - rw) * ph,
-        ("c", 0): -(1 - rw) * sg / (1 - h), ("c", -1): (1 - rw) * sg * h / (1 - h)})
+    #    MRS = phi*l + sigma/(1-h)*(c - h c(-1));  v6_wage=1: nominal ücret Phillips eğrisi
+    wage_eq(eq, p, omx)
     # 2b Reel marjinal maliyet: emek (yerli mal cinsinden ücret - verimlilik)
     #    + ithal ara girdi (s+psi) + enerji
     #    katma değer maliyeti = (1-kap)*(yerli mal cinsinden ücret) + kap*(sermaye kirası) - verimlilik
@@ -129,13 +251,13 @@ def build(p):
     eq({("mc", 0): 1, ("w", 0): -(1 - gm) * (1 - kp), ("rk", 0): -(1 - gm) * kp, ("s", 0): -((1 - gm) * (1 - kp) * al + gm),
         ("a", 0): (1 - gm), ("psi", 0): -gm, ("oil", 0): -p["kap_oil"]})
     # 3 Yerli NKPC (endeksli)
-    eq({("piH", 0): 1 + b * p["dH"], ("piH", -1): -p["dH"], ("piH", 1): -b, ("mc", 0): -lamH,
-        ("cp", 0): -1})   # yerli maliyet (cost-push) şoku
+    eq(nkpc_expect({("piH", 0): 1 + b * p["dH"], ("piH", -1): -p["dH"], ("mc", 0): -lamH,
+        ("cp", 0): -1}, "piH", b, omx))   # yerli maliyet (cost-push) şoku; v6: melez beklenti
     # 4 İthal fiyat NKPC (eksik geçişkenlik; enerji maliyeti)
-    eq({("piF", 0): 1 + b * p["dF"], ("piF", -1): -p["dF"], ("piF", 1): -b,
-        ("psi", 0): -lamF, ("oil", 0): -lamF * p["om_e"]})
-    # 5 TÜFE
-    eq({("pi", 0): 1, ("piH", 0): -(1 - al), ("piF", 0): -al})
+    eq(nkpc_expect({("piF", 0): 1 + b * p["dF"], ("piF", -1): -p["dF"],
+        ("psi", 0): -lamF, ("oil", 0): -lamF * p["om_e"]}, "piF", b, omx))
+    # 5 TÜFE (v6: yönetilen fiyat / dolaylı vergi şoku adm)
+    eq({("pi", 0): 1, ("piH", 0): -(1 - al), ("piF", 0): -al, ("adm", 0): -1})
     # 6 Dış ticaret haddi
     eq({("s", 0): 1, ("s", -1): -1, ("piF", 0): -1, ("piH", 0): 1})
     # 7 Reel kur tanımı
@@ -146,12 +268,16 @@ def build(p):
     # 10 UIP (reel, risk primli, borç-elastik)
     #    hibrit UIP: E_t q_{t+1} yerine om_q*E_t q_{t+1} + (1-om_q)*q_{t-1}
     omq = p.get("om_q", 1.0)
-    eq({("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1,
-        ("rstar", 0): -1, ("prem", 0): -1, ("nfa", 0): p["chi"]})
+    T = {("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1,
+         ("rstar", 0): -1, ("prem", 0): -1, ("nfa", 0): p["chi"]}
+    for k_, v_ in V6["uip"].items(): T[k_] = T.get(k_, 0.0) + v_   # v6: döviz müdahalesi, rezervler, dolarizasyon
+    eq(T)
     # 11 Mal piyasası dengesi
     #    yurt içi talep = cy*c + iy*inv
     iy, cy, vpi = shares(p)
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("tt", 0): -al * et, ("ystar", 0): -al})
+    gy = V6["gy"]
+    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy,
+        ("tt", 0): -al * et, ("ystar", 0): -al})
     # ticarete yön veren göreli fiyat (v4): tt = rho_tt*tt(-1) + (1-rho_tt)*[(2-alpha)*s + psi]
     rt = p.get("rho_tt", 0.0)
     eq({("tt", 0): 1, ("tt", -1): -rt, ("s", 0): -(1 - rt) * (2 - al), ("psi", 0): -(1 - rt)})
@@ -160,7 +286,7 @@ def build(p):
         ("y", 0): -(1 - p["rho_i"]) * (p["phi_y"] + p.get("phi_dy", 0.0)), ("y", -1): (1 - p["rho_i"]) * p.get("phi_dy", 0.0),
         ("de", 0): -(1 - p["rho_i"]) * p["phi_e"], ("m", 0): -1})
     # 13 Net ihracat (GSYH payı)
-    eq({("nx", 0): 1, ("y", 0): -1, ("c", 0): cy, ("inv", 0): iy, ("s", 0): al, ("psi", 0): al,
+    eq({("nx", 0): 1, ("y", 0): -1, ("c", 0): cy, ("inv", 0): iy, ("g", 0): gy, ("s", 0): al, ("psi", 0): al,
         ("oil", 0): al * p["om_e"]})   # enerji ithalat faturası
     # 14 Net dış varlık birikimi
     eq({("nfa", 0): 1, ("nfa", -1): -1 / b, ("nx", 0): -1})
@@ -201,8 +327,11 @@ def build(p):
     # dış finansman primi kaldıraca ve beklenen faaliyete bağlı, gecikmeli ayarlanır (v4):
     #   spr = rho_spr*spr(-1) + (1-rho_spr)*[nu*(qk + k - n) - nu_e*E_t y_{t+1}]
     rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)
+    #   v6: + (1-rho_spr)*kap_b*(bl - kb) (banka kaldıracı) + csp (kalıcı kredi arzı şoku) + mpp (makroihtiyati araç)
+    kb_ = V6["kap_b"]
     eq({("spr", 0): 1, ("spr", -1): -rs, ("qk", 0): -(1 - rs) * p["nu"], ("k", 0): -(1 - rs) * p["nu"],
-        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne})
+        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne, ("bl", 0): -(1 - rs) * kb_, ("kb", 0): (1 - rs) * kb_,
+        ("csp", 0): -V6["csp"], ("mpp", 0): -V6["mpp"]})
     ge, KN = p["gam_e"], p["KN"]
     # girişimci net serveti (e_nw: net servet şoku). Borcun phi_fx kadarı döviz cinsidir: döviz borcunun gerçekleşen reel
     # maliyeti dış faiz + ülke primi + gerçekleşen reel değer kaybıdır (Céspedes-Chang-Velasco 2004); UIP nedeniyle ex ante
@@ -228,6 +357,7 @@ def build(p):
     else:                      # v4: hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır
         eq({("bl", 0): 1, ("bl", -1): -lb, ("qk", 0): -(1 - lb) * KN / (KN - 1), ("k", 0): -(1 - lb) * KN / (KN - 1),
             ("n", 0): (1 - lb) / (KN - 1)})
+    v6_equations(eq, p, cy)
     # 16-24 Dışsal AR(1) süreçler
     for v, s_ in zip(["a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"], SHOCKS):
         eq({(v, 0): 1, (v, -1): -p["rho_" + v]}, {s_: -1})

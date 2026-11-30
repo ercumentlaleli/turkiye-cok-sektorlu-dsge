@@ -30,8 +30,10 @@ CALVO = pd.read_csv(f"{MODEL_DIR}/data/io/calvo_sector.csv", index_col=0).loc[SE
 AGG = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "w", "nx", "nfa", "rr",
        "inv", "k", "l", "rk", "qk", "rke", "n", "spr", "bl", "xinv", "ss", "sp", "invu", "invc", "lc",
        "a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"]
+import tr_dsge3 as _M3
+AGG = AGG + _M3.V6_VARS   # v6 blokları (tr_dsge3 ile ortak denklemler)
 VARS = AGG + [f"pi_{k}" for k in SECT] + [f"r_{k}" for k in SECT] + [f"y_{k}" for k in SECT] + [f"u_{k}" for k in SECT]
-SH_AGG = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"]
+SH_AGG = ["e_a", "e_d", "e_prem", "e_oil", "e_ystar", "e_rstar", "e_m", "e_cp", "e_mu", "e_nw"] + _M3.V6_SHOCKS
 SHOCKS = SH_AGG + [f"e_u_{k}" for k in SECT]
 IX = {v: i for i, v in enumerate(VARS)}; SX = {s: i for i, s in enumerate(SHOCKS)}
 N = len(VARS)
@@ -39,8 +41,8 @@ N = len(VARS)
 def base_params():
     t = pd.read_csv(f"{MODEL_DIR}/s1_posterior_table.csv", index_col=0).post_mean.to_dict()
     import tr_dsge3
-    p = dict(beta=0.985, phi=2.0, alpha=0.30, chi=0.01, eps=2.0, rho_u=0.5, sd_u=1.0, phi_y=0.0, phi_dy=0.0)
-    p.update({k: tr_dsge3.BASE[k] for k in ("kap", "delk", "aI", "gam_e", "KN", "rho_a", "sd_a", "lag_inv", "crd_flow")})   # sabit parametreler
+    p = dict(tr_dsge3.BASE)   # sabit (kalibre) parametreler ve v6 blok anahtarları
+    p.update(dict(beta=0.985, phi=2.0, alpha=0.30, chi=0.01, eps=2.0, rho_u=0.5, sd_u=1.0, phi_y=0.0, phi_dy=0.0))
     p.update(t)
     return p
 
@@ -56,22 +58,24 @@ def build(p, theta=None, network=True):
     b, sg, h, ph, al, et = (p[k] for k in ("beta", "sigma", "h", "phi", "alpha", "eta"))
     ac = ALPHA_C
     lamF = (1 - p["thF"]) * (1 - b * p["thF"]) / p["thF"]
-    # --- makro blok
-    eq({("c", 0): 1 + h, ("c", -1): -h, ("c", 1): -1, ("i", 0): (1 - h) / sg, ("prem", 0): p["zeta"] * (1 - h) / sg,
+    V6 = _M3.v6_terms(p); omx = V6["om"]
+    # --- makro blok (v6: Euler Ricardocu hanehalkı tüketimi co ile; ücret denklemi ve melez beklentiler tr_dsge3 ile ortak)
+    eq({("co", 0): 1 + h, ("co", -1): -h, ("co", 1): -1, ("i", 0): (1 - h) / sg, ("prem", 0): p["zeta"] * (1 - h) / sg,
         ("pi", 1): -(1 - h) / sg, ("d", 0): -1, ("nfa", 0): -(1 - h) / sg * p.get("chi_c", 0.0)})
-    rw = p["rho_w"]
-    eq({("w", 0): 1, ("w", -1): -rw, ("l", 0): -(1 - rw) * ph,
-        ("c", 0): -(1 - rw) * sg / (1 - h), ("c", -1): (1 - rw) * sg * h / (1 - h)})
-    eq({("piF", 0): 1 + b * p["dF"], ("piF", -1): -p["dF"], ("piF", 1): -b, ("psi", 0): -lamF, ("oil", 0): -lamF * p["om_e"]})
-    eq({("pi", 0): 1, ("piH", 0): -(1 - ac), ("piF", 0): -ac})
+    _M3.wage_eq(eq, p, omx)
+    eq(_M3.nkpc_expect({("piF", 0): 1 + b * p["dF"], ("piF", -1): -p["dF"], ("psi", 0): -lamF, ("oil", 0): -lamF * p["om_e"]},
+                       "piF", b, omx))
+    eq({("pi", 0): 1, ("piH", 0): -(1 - ac), ("piF", 0): -ac, ("adm", 0): -1})
     eq({("s", 0): 1, ("s", -1): -1, ("piF", 0): -1, ("piH", 0): 1})
     eq({("q", 0): 1, ("psi", 0): -1, ("s", 0): -(1 - ac)})
     eq({("psi", 0): 1, ("psi", -1): -1, ("de", 0): -1, ("piF", 0): 1})
     omq = p.get("om_q", 1.0)   # hibrit UIP (1 = tam ileriye dönük)
-    eq({("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1, ("rstar", 0): -1, ("prem", 0): -1,
-        ("nfa", 0): p["chi"]})
-    rkss = 1 / b - 1 + p["delk"]; iy = p["delk"] * p["kap"] / rkss; cy = 1 - iy; vpi = 1 - b * (1 - p["delk"])
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("ss", 0): -al * et * (2 - al),
+    T = {("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1, ("rstar", 0): -1, ("prem", 0): -1,
+         ("nfa", 0): p["chi"]}
+    for k_, v_ in V6["uip"].items(): T[k_] = T.get(k_, 0.0) + v_
+    eq(T)
+    iy, cy, vpi = _M3.shares(p); gy = V6["gy"]
+    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy, ("ss", 0): -al * et * (2 - al),
         ("sp", 0): -al * et, ("ystar", 0): -al})
     # v4: ticaret hacmi göreli fiyatlara gecikmeli uyum gösterir (tr_dsge3'teki tt = (2-α)·ss + sp ile özdeş)
     rt = p.get("rho_tt", 0.0)
@@ -80,7 +84,7 @@ def build(p, theta=None, network=True):
     eq({("i", 0): 1, ("i", -1): -p["rho_i"], ("pi", 0): -(1 - p["rho_i"]) * p["phi_pi"],
         ("y", 0): -(1 - p["rho_i"]) * (p["phi_y"] + p.get("phi_dy", 0.0)), ("y", -1): (1 - p["rho_i"]) * p.get("phi_dy", 0.0),
         ("de", 0): -(1 - p["rho_i"]) * p["phi_e"], ("m", 0): -1})
-    eq({("nx", 0): 1, ("y", 0): -1, ("c", 0): cy, ("inv", 0): iy, ("s", 0): al, ("psi", 0): al, ("oil", 0): al * p["om_e"]})
+    eq({("nx", 0): 1, ("y", 0): -1, ("c", 0): cy, ("inv", 0): iy, ("g", 0): gy, ("s", 0): al, ("psi", 0): al, ("oil", 0): al * p["om_e"]})
     eq({("nfa", 0): 1, ("nfa", -1): -1 / b, ("nx", 0): -1})
     eq({("rr", 0): 1, ("i", 0): -1, ("pi", 1): 1})
     # --- yatırım, sermaye ve finansal hızlandırıcı (tr_dsge3 ile aynı; yerli mal/TÜFE dönüşümünde αc)
@@ -109,8 +113,10 @@ def build(p, theta=None, network=True):
     eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * ac, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
     rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)   # v4: gecikmeli, beklenen faaliyete duyarlı dış finansman primi
+    kb_ = V6["kap_b"]   # v6: banka kaldıracı, kalıcı kredi arzı şoku, makroihtiyati araç
     eq({("spr", 0): 1, ("spr", -1): -rs, ("qk", 0): -(1 - rs) * p["nu"], ("k", 0): -(1 - rs) * p["nu"],
-        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne})
+        ("n", 0): (1 - rs) * p["nu"], ("y", 1): (1 - rs) * ne, ("bl", 0): -(1 - rs) * kb_, ("kb", 0): (1 - rs) * kb_,
+        ("csp", 0): -V6["csp"], ("mpp", 0): -V6["mpp"]})
     lb = p.get("lam_b", 0.0)
     if p.get("crd_flow", 0) == 2:
         # v5 (karma): toplam kredi = (1-om_c)*kısıtsız firmaların BGG borcu + om_c*kısıtlı firmaların kredisi (invc = lc(-1));
@@ -131,6 +137,7 @@ def build(p, theta=None, network=True):
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
         ("q", 0): ge * (KN - 1) * fx, ("q", -1): -ge * (KN - 1) * fx,
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
+    _M3.v6_equations(eq, p, cy)
     for v, s_ in zip(["a", "d", "prem", "oil", "ystar", "rstar", "m", "cp", "mu"], SH_AGG):
         eq({(v, 0): 1, (v, -1): -p["rho_" + v]}, {s_: -1})
     # --- yerli fiyat düzeyi normalizasyonu: Σ ĉ_k r_k = 0  (π_H'yi belirler)
@@ -140,7 +147,7 @@ def build(p, theta=None, network=True):
     for j, k in enumerate(SECT):
         th = theta[j]; lam = (1 - th) * (1 - b * th) / th
         # u_k: sektör k'nın marjinal maliyetinde %'lik şok (λ_k ile geçer); cp: ekonomi geneli enflasyon (maliyet) şoku
-        t = {(f"pi_{k}", 0): 1 + b * dl, (f"pi_{k}", -1): -dl, (f"pi_{k}", 1): -b, ("cp", 0): -1, (f"u_{k}", 0): -lam}
+        t = _M3.nkpc_expect({(f"pi_{k}", 0): 1 + b * dl, (f"pi_{k}", -1): -dl, ("cp", 0): -1, (f"u_{k}", 0): -lam}, f"pi_{k}", b, omx)
         # reel marjinal maliyet - göreli fiyat
         if network:
             for i2, k2 in enumerate(SECT):

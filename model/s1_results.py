@@ -20,7 +20,7 @@ chains = chains_all
 IRC = E.names.index("rho_cp")
 modeB = {"rho_cp_gt_075_payi": [round(float(np.mean(c[:, IRC] > 0.75)), 3) for c in chains_all]}
 draws = np.vstack(chains); R = rhat(chains)
-old = pd.read_csv("s1_posterior_table_v4.csv", index_col=0)   # önceki model (v4)
+old = pd.read_csv("s1_posterior_table_v5.csv", index_col=0)   # önceki model (v5)
 rows = []
 for k, (nm, _, typ, pm, ps) in enumerate(E.priors):
     d = draws[:, k]
@@ -33,13 +33,25 @@ theta_mean = draws.mean(0)
 
 GROUPS = [("Arz (verimlilik)", ["e_a"]), ("Yurt içi talep", ["e_d"]), ("Kur primi", ["e_prem", "e_rstar"]),
           ("Dış talep (AB-4 öncü gös.)", ["e_ystar"]), ("Para politikası", ["e_m"]), ("Brent petrol", ["e_oil"]),
-          ("Yerli maliyet", ["e_cp"]), ("Yatırım etkinliği", ["e_mu"]), ("Net servet (finansal)", ["e_nw"])]
-GCOL = [CAT[0], CAT[1], CAT[2], CAT[3], CAT[6], CAT[7], CAT[4], CAT[5], "#52514e"]
+          ("Yerli maliyet", ["e_cp"]), ("Yatırım etkinliği", ["e_mu"]), ("Net servet (finansal)", ["e_nw"]),
+          # v6 şokları (yalnızca açık bloklar)
+          ("Banka sermayesi / kredi arzı", ["e_kb", "e_csp"]), ("Makroihtiyati", ["e_mpp"]), ("Kamu harcaması", ["e_g"]),
+          ("Yönetilen fiyat / vergi", ["e_adm"]), ("Döviz müdahalesi / dolarizasyon", ["e_fxi", "e_dol"]),
+          ("Güvenilirlik (beklenti)", ["e_pb"]), ("Ücret (asgari ücret)", ["e_mw"])]
+GCOL = [CAT[0], CAT[1], CAT[2], CAT[3], CAT[6], CAT[7], CAT[4], CAT[5], "#52514e",
+        "#0d3b66", "#7fb3d5", "#a0522d", "#d4a373", "#3a5a40", "#9d4edd", "#ffb4a2"]
+_BF = {"e_kb": "v6_bank", "e_csp": "v6_bank", "e_mpp": "v6_mpp", "e_g": "v6_fis", "e_adm": "v6_fis", "e_fxi": "v6_fx",
+       "e_dol": "v6_fx", "e_pb": "v6_exp", "e_mw": "v6_wage"}
+_act = lambda s_: s_ not in _BF or E.base.get(_BF[s_], 0)
+_keep = [k for k, (g_, ss_) in enumerate(GROUPS) if all(_act(x) for x in ss_)]
+GROUPS = [GROUPS[k] for k in _keep]; GCOL = [GCOL[k] for k in _keep]
 gi = lambda l: [SHOCKS.index(s) for s in l]
 
 # IRF bantları
 SHS = [("e_m", "Para politikası"), ("e_rstar", "Kur primi"), ("e_oil", "Brent petrol"), ("e_cp", "Yerli maliyet"),
-       ("e_mu", "Yatırım etkinliği"), ("e_nw", "Net servet")]
+       ("e_mu", "Yatırım etkinliği"), ("e_nw", "Net servet"),
+       ("e_csp", "Kredi arzı (kalıcı)"), ("e_g", "Kamu harcaması"), ("e_mw", "Asgari ücret"), ("e_pb", "Güvenilirlik")]
+SHS = [x for x in SHS if _act(x[0])]
 VS = [("y", 1, "GSYH (%)"), ("inv", 1, "Yatırım (%)"), ("pi", 4, "TÜFE enfl. (yıllık puan)"), ("i", 4, "Politika faizi (yıllık puan)"),
       ("q", 1, "Reel kur (%, + = TL kaybı)")]
 Hh = 16; rng = np.random.default_rng(1); sel = draws[rng.choice(len(draws), 400, replace=False)]
@@ -52,7 +64,7 @@ for th in sel:
         z = np.zeros((Hh, N)); e = np.zeros(len(SHOCKS)); e[SX[s]] = p["sd_" + s[2:]]; z[0] = Q @ e
         for t in range(1, Hh): z[t] = P @ z[t - 1]
         irfs[s].append(z)
-fig, axes = plt.subplots(len(SHS), len(VS), figsize=(13, 13)); x = np.arange(Hh)
+fig, axes = plt.subplots(len(SHS), len(VS), figsize=(13, 2.15 * len(SHS) + 0.6)); x = np.arange(Hh)
 for r, (s, sl) in enumerate(SHS):
     a = np.array(irfs[s])
     for c, (v, mlt, vl) in enumerate(VS):
@@ -78,7 +90,7 @@ def fevd(h):
     return acc / acc.sum(1, keepdims=True)
 FV = {h: fevd(h) for h in (1, 4, 8, 20)}
 fvv = [("y", "GSYH"), ("inv", "Yatırım"), ("pi", "TÜFE enflasyonu"), ("i", "Politika faizi"), ("q", "Reel kur")]
-fig, axes = plt.subplots(1, len(fvv), figsize=(13, 4.6), sharey=True); hs = [1, 4, 8, 20]
+fig, axes = plt.subplots(1, len(fvv), figsize=(13, 5.4), sharey=True); hs = [1, 4, 8, 20]
 for ax, (v, vl) in zip(axes, fvv):
     bot = np.zeros(4)
     for (gl, gs), col in zip(GROUPS, GCOL):
@@ -88,18 +100,18 @@ for ax, (v, vl) in zip(axes, fvv):
     ax.set_ylim(0, 100); ax.grid(axis="x", visible=False)
 axes[0].set_ylabel("Tahmin hatası varyansı payı (%)")
 h_, l_ = axes[0].get_legend_handles_labels()
-fig.legend(h_, l_, loc="lower center", ncol=5, frameon=False, fontsize=8.3, labelcolor=INK2)
+fig.legend(h_, l_, loc="lower center", ncol=6, frameon=False, fontsize=8.0, labelcolor=INK2)
 fig.suptitle("Varyans ayrıştırması — genişletilmiş model", x=0.01, ha="left", fontsize=12, color=INK, fontweight="bold")
-fig.tight_layout(rect=(0, 0.13, 1, 0.93)); fig.savefig("s1_2_fevd.png", dpi=150); plt.close(fig)
+fig.tight_layout(rect=(0, 0.2, 1, 0.93)); fig.savefig("s1_2_fevd.png", dpi=150); plt.close(fig)
 
 # Tarihsel ayrıştırma (enflasyon)
 T_, R_, Z_ = E.state_space(theta_mean); _, (xs, eps) = E.kalman(T_, R_, Z_, smooth=True)
-Tn = len(E.Y); contrib = np.zeros((len(SHOCKS), Tn, len(OBS)))
+Tn = len(E.Y); contrib = np.zeros((len(SHOCKS), Tn, len(E.obsn)))
 for j in range(len(SHOCKS)):
     xj = np.zeros(T_.shape[0])
     for t in range(Tn): xj = T_ @ xj + R_[:, j] * eps[t, j]; contrib[j, t] = Z_ @ xj
 resid = E.Y - contrib.sum(0); dates = list(E.Ydf.index)
-k = OBSN.index("pi")
+k = E.obsn.index("pi")
 fig, ax = plt.subplots(figsize=(11, 4.8)); xx = np.arange(Tn); pos = np.zeros(Tn); neg = np.zeros(Tn)
 for (gl, gs), col in zip(GROUPS, GCOL):
     v = 4 * contrib[gi(gs), :, k].sum(0)

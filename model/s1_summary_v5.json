@@ -1,0 +1,237 @@
+{
+ "fevd4": {
+  "GSYH": {
+   "Arz (verimlilik)": 2.4,
+   "Yurt içi talep": 21.3,
+   "Kur primi": 6.1,
+   "Dış talep (AB-4 öncü gös.)": 1.9,
+   "Para politikası": 7.2,
+   "Brent petrol": 1.1,
+   "Yerli maliyet": 17.8,
+   "Yatırım etkinliği": 29.8,
+   "Net servet (finansal)": 12.4
+  },
+  "Yatırım": {
+   "Arz (verimlilik)": 0.1,
+   "Yurt içi talep": 0.5,
+   "Kur primi": 15.7,
+   "Dış talep (AB-4 öncü gös.)": 1.0,
+   "Para politikası": 3.8,
+   "Brent petrol": 1.1,
+   "Yerli maliyet": 5.8,
+   "Yatırım etkinliği": 25.2,
+   "Net servet (finansal)": 46.7
+  },
+  "TÜFE enflasyonu": {
+   "Arz (verimlilik)": 1.3,
+   "Yurt içi talep": 3.2,
+   "Kur primi": 41.3,
+   "Dış talep (AB-4 öncü gös.)": 0.2,
+   "Para politikası": 7.8,
+   "Brent petrol": 5.9,
+   "Yerli maliyet": 38.1,
+   "Yatırım etkinliği": 0.5,
+   "Net servet (finansal)": 1.5
+  },
+  "Politika faizi": {
+   "Arz (verimlilik)": 0.9,
+   "Yurt içi talep": 5.3,
+   "Kur primi": 51.1,
+   "Dış talep (AB-4 öncü gös.)": 0.1,
+   "Para politikası": 9.7,
+   "Brent petrol": 4.6,
+   "Yerli maliyet": 23.4,
+   "Yatırım etkinliği": 2.7,
+   "Net servet (finansal)": 2.2
+  },
+  "Reel kur": {
+   "Arz (verimlilik)": 1.1,
+   "Yurt içi talep": 3.0,
+   "Kur primi": 77.8,
+   "Dış talep (AB-4 öncü gös.)": 1.9,
+   "Para politikası": 3.7,
+   "Brent petrol": 0.3,
+   "Yerli maliyet": 7.3,
+   "Yatırım etkinliği": 0.0,
+   "Net servet (finansal)": 5.0
+  }
+ },
+ "fevd20": {
+  "GSYH": {
+   "Arz (verimlilik)": 6.0,
+   "Yurt içi talep": 8.4,
+   "Kur primi": 3.7,
+   "Dış talep (AB-4 öncü gös.)": 1.4,
+   "Para politikası": 5.0,
+   "Brent petrol": 0.7,
+   "Yerli maliyet": 11.6,
+   "Yatırım etkinliği": 23.9,
+   "Net servet (finansal)": 39.2
+  },
+  "Yatırım": {
+   "Arz (verimlilik)": 0.3,
+   "Yurt içi talep": 0.2,
+   "Kur primi": 12.0,
+   "Dış talep (AB-4 öncü gös.)": 1.6,
+   "Para politikası": 3.3,
+   "Brent petrol": 1.0,
+   "Yerli maliyet": 4.2,
+   "Yatırım etkinliği": 14.2,
+   "Net servet (finansal)": 63.3
+  },
+  "TÜFE enflasyonu": {
+   "Arz (verimlilik)": 1.4,
+   "Yurt içi talep": 4.5,
+   "Kur primi": 35.5,
+   "Dış talep (AB-4 öncü gös.)": 0.3,
+   "Para politikası": 7.6,
+   "Brent petrol": 5.0,
+   "Yerli maliyet": 33.7,
+   "Yatırım etkinliği": 2.9,
+   "Net servet (finansal)": 9.3
+  },
+  "Politika faizi": {
+   "Arz (verimlilik)": 2.0,
+   "Yurt içi talep": 8.4,
+   "Kur primi": 37.9,
+   "Dış talep (AB-4 öncü gös.)": 0.2,
+   "Para politikası": 5.5,
+   "Brent petrol": 2.2,
+   "Yerli maliyet": 12.0,
+   "Yatırım etkinliği": 6.5,
+   "Net servet (finansal)": 25.2
+  },
+  "Reel kur": {
+   "Arz (verimlilik)": 1.3,
+   "Yurt içi talep": 3.6,
+   "Kur primi": 67.9,
+   "Dış talep (AB-4 öncü gös.)": 4.2,
+   "Para politikası": 2.8,
+   "Brent petrol": 1.0,
+   "Yerli maliyet": 5.8,
+   "Yatırım etkinliği": 4.5,
+   "Net servet (finansal)": 8.9
+  }
+ },
+ "irf_peak": {
+  "e_m": {
+   "y": -0.852373448495674,
+   "inv": -2.5593586273874136,
+   "pi": -1.4996333580590315,
+   "i": 1.0936478943933423,
+   "q": -1.1491581003178941
+  },
+  "e_rstar": {
+   "y": -0.7870114653907048,
+   "inv": -4.735745158347907,
+   "pi": 3.630386336930883,
+   "i": 1.77187116831496,
+   "q": 3.6268949164621294
+  },
+  "e_oil": {
+   "y": -0.3886124840784253,
+   "inv": -1.5084493308527236,
+   "pi": 1.5136424292821964,
+   "i": 0.5701648629360498,
+   "q": 0.2809410328672306
+  },
+  "e_cp": {
+   "y": -1.4483012025115167,
+   "inv": -3.174246070341642,
+   "pi": 3.9756372888872518,
+   "i": 1.295930870484969,
+   "q": -1.1728087110152168
+  },
+  "e_mu": {
+   "y": 1.7900873642991897,
+   "inv": 4.958709506437751,
+   "pi": -0.3653292544956128,
+   "i": -0.4739803820971992,
+   "q": 0.5945979982910583
+  },
+  "e_nw": {
+   "y": 1.6678959865716023,
+   "inv": 9.501648879989142,
+   "pi": 0.6660630920437287,
+   "i": 0.9263849495926546,
+   "q": -0.8579153930532201
+  }
+ },
+ "mod_B": {
+  "rho_cp_gt_075_payi": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "sm_shock_std": {
+  "e_a": 0.83,
+  "e_d": 0.93,
+  "e_prem": 0.81,
+  "e_oil": 1.01,
+  "e_ystar": 0.82,
+  "e_rstar": 1.0,
+  "e_m": 0.98,
+  "e_cp": 1.0,
+  "e_mu": 0.88,
+  "e_nw": 0.94
+ },
+ "hd_pi": {
+  "2008Q2": {
+   "Arz (verimlilik)": 1.13,
+   "Yurt içi talep": -0.59,
+   "Kur primi": 3.46,
+   "Dış talep (AB-4 öncü gös.)": 0.83,
+   "Para politikası": -2.08,
+   "Brent petrol": 3.38,
+   "Yerli maliyet": -3.04,
+   "Yatırım etkinliği": 0.3,
+   "Net servet (finansal)": -0.85
+  },
+  "2008Q4": {
+   "Arz (verimlilik)": 1.53,
+   "Yurt içi talep": -1.08,
+   "Kur primi": 4.9,
+   "Dış talep (AB-4 öncü gös.)": 1.11,
+   "Para politikası": -3.65,
+   "Brent petrol": -5.83,
+   "Yerli maliyet": 2.93,
+   "Yatırım etkinliği": -0.71,
+   "Net servet (finansal)": -0.98
+  },
+  "2011Q4": {
+   "Arz (verimlilik)": -1.44,
+   "Yurt içi talep": -1.76,
+   "Kur primi": 2.13,
+   "Dış talep (AB-4 öncü gös.)": 0.6,
+   "Para politikası": 3.56,
+   "Brent petrol": 0.67,
+   "Yerli maliyet": 5.56,
+   "Yatırım etkinliği": -1.07,
+   "Net servet (finansal)": -0.04
+  },
+  "2014Q4": {
+   "Arz (verimlilik)": 0.03,
+   "Yurt içi talep": 0.04,
+   "Kur primi": -5.01,
+   "Dış talep (AB-4 öncü gös.)": 0.13,
+   "Para politikası": 0.36,
+   "Brent petrol": -2.34,
+   "Yerli maliyet": 1.98,
+   "Yatırım etkinliği": -0.35,
+   "Net servet (finansal)": 0.96
+  },
+  "2018Q3": {
+   "Arz (verimlilik)": -0.48,
+   "Yurt içi talep": 1.23,
+   "Kur primi": 15.42,
+   "Dış talep (AB-4 öncü gös.)": 0.48,
+   "Para politikası": 2.67,
+   "Brent petrol": 1.05,
+   "Yerli maliyet": -0.44,
+   "Yatırım etkinliği": -0.46,
+   "Net servet (finansal)": 1.2
+  }
+ }
+}

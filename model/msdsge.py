@@ -24,7 +24,7 @@ M = DE.M; VARS, SHOCKS, IX, N = DE.VARS, DE.SHOCKS, DE.IX, DE.N
 SX = {s: k for k, s in enumerate(SHOCKS)}
 REG_A = ["phi_pi", "phi_dy", "rho_i", "phi_e", "sd_m"]
 REG_B = ["thH", "dH", "sd_cp"]
-NOMINAL = ["pi", "i", "exp4", "spread"]      # rejim B'ye göre ortalaması değişen gözlenenler
+NOMINAL = ["pi", "i", "exp4", "spread", "dw"]      # rejim B'ye göre ortalaması değişen gözlenenler
 STATES = [(a, b) for a in (0, 1) for b in (0, 1)]
 S = len(STATES)
 
@@ -99,8 +99,9 @@ def load_data(start="2006Q1", end="2026Q2"):
     Y.loc["2020Q2":"2020Q4"] = np.nan          # salgın çeyrekleri
     return Y, base
 
-def default_ms_priors():
-    return [  # (isim, başlangıç, tip, ort, sd)
+def default_ms_priors(obsn=()):
+    extra = [("off_dw", 5.0, "normal", 5.0, 5.0)] if "dw" in obsn else []   # v6: nominal ücret büyümesinin rejim kayması
+    return extra + [  # (isim, başlangıç, tip, ort, sd)
         ("A2_phi_pi", 0.8, "gamma", 1.0, 0.4), ("A2_phi_dy", 0.2, "gamma", 0.25, 0.1), ("A2_rho_i", 0.7, "beta", 0.75, 0.1),
         ("A2_phi_e", 0.08, "gamma", 0.1, 0.05), ("A2_sd_m", 1.0, "invg", 0.5, 4.0),
         ("B2_thH", 0.5, "beta", 0.6, 0.15), ("B2_dH", 0.4, "beta", 0.5, 0.15), ("B2_sd_cp", 2.0, "invg", 1.0, 4.0),
@@ -114,12 +115,14 @@ def default_ms_priors():
 
 class MSEstimator:
     def __init__(self, start="2006Q1", end="2026Q2", priors=None):
-        self.Ydf, self.base = load_data(start, end); self.Y = self.Ydf[DE.OBSN].values
-        self.priors = priors or default_ms_priors(); self.names = [q[0] for q in self.priors]
         pm = pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).post_mean.to_dict()
         self.p1 = dict(M.BASE); self.p1.update(pm)          # rejim (1,1): 2006–19 posterior ortalaması
+        self.obs = [o for o in DE.OBS if o[0] not in DE.V6_OBS or self.p1.get(DE.V6_OBS[o[0]], 0)]   # açık blokların gözlenenleri
+        self.obsn = [o[0] for o in self.obs]
+        self.Ydf, self.base = load_data(start, end); self.Ydf = self.Ydf[self.obsn]; self.Y = self.Ydf.values
+        self.priors = priors or default_ms_priors(self.obsn); self.names = [q[0] for q in self.priors]
         v = np.nanvar(self.Y, axis=0)
-        self.H = np.diag([DE.ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(DE.OBSN)]) + 1e-8 * np.eye(len(DE.OBSN))
+        self.H = np.diag([DE.ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(self.obsn)]) + 1e-8 * np.eye(len(self.obsn))
         self.P0 = None
 
     def regime_params(self, th):
@@ -155,10 +158,10 @@ class MSEstimator:
             sds = np.array([p["sd_" + x[2:]] for x in SHOCKS])
             T = np.zeros((2 * N, 2 * N)); T[:N, :N] = P; T[N:, :N] = np.eye(N)
             R = np.zeros((2 * N, len(SHOCKS))); R[:N] = Q * sds
-            Z = _obs_matrix(P, p)
-            c = np.zeros(len(DE.OBSN))
+            Z = DE.obs_matrix(P, p, self.obs)
+            c = np.zeros(len(self.obsn))
             if b == 1:
-                for k_, o in enumerate(DE.OBSN):
+                for k_, o in enumerate(self.obsn):
                     if o in NOMINAL: c[k_] = d["off_" + o]
             Ts.append(T); Rs.append(R); Zs.append(Z); cs.append(c)
         return Ts, Rs, Zs, cs, Pi
@@ -171,21 +174,3 @@ class MSEstimator:
         Ts, Rs, Zs, cs, Pi = ss
         ll, _ = kim_filter(Ts, Rs, Zs, cs, self.H, Pi, self.Y)
         return ll + lp if np.isfinite(ll) else -np.inf
-
-def _obs_matrix(P, p):
-    """dsge_est.Estimator.state_space ile aynı gözlem kuralları."""
-    Z = np.zeros((len(DE.OBS), 2 * N)); KN = p["KN"]; Pj = np.eye(N); Psum = np.zeros((N, N))
-    for _ in range(4): Pj = P @ Pj; Psum += Pj
-    for k, (_, kind, v) in enumerate(DE.OBS):
-        if kind == "spread": Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]; continue
-        if kind == "credit":   # v4: yavaş ayarlanan kredi stoku bl
-            for off, sg in ((0, 1), (N, -1)):
-                Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
-            continue
-        if kind == "blts": Z[k, IX["spr"]] = -p["kb"]; continue
-        if kind == "prod":
-            Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1; continue
-        if kind == "expect": Z[k, :N] = Psum[IX["pi"]]; continue
-        Z[k, IX[v]] = 1
-        if kind == "diff": Z[k, N + IX[v]] = -1
-    return Z

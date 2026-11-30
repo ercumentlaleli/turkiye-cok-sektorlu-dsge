@@ -26,7 +26,14 @@ OBS = [  # (ad, tür, model değişkeni)
     ("dcred", "credit", None),   # finans dışı özel sektör kredisi/GSYH büyümesi = Δ(b - y), b = girişimci borcu (BIS)
     ("exp4", "expect", None),    # 12 ay sonrası TÜFE beklentisi (PKA, 2013 sonrası) = E_t Σ_{j=1..4} π_{t+j}
     ("dprod", "prod", None),     # sanayi, çalışılan saat başına üretim büyümesi (TÜİK, 2009 sonrası) = Δ(y - l)
-    ("blts", "blts", None)]      # v4: işletme kredisi standartları (TCMB Banka Kredileri Eğilim Anketi, net %) = -kb*spr
+    ("blts", "blts", None),      # v4: işletme kredisi standartları (TCMB Banka Kredileri Eğilim Anketi, net %) = -kb*spr
+    # v6 gözlenenleri (yalnızca ilgili blok açıkken kullanılır)
+    ("dkb", "bankcap", None),    # banka özkaynağı / kredi büyümesi = Δ(kb - bl)
+    ("dg", "diff", "g"),         # reel kamu tüketimi büyümesi
+    ("dres", "res", None),       # TCMB net döviz pozisyonu değişimi (ABD doları, çeyreklik GSYH %) = Δres
+    ("ddol", "dol", None),       # döviz tevdiat payı büyümesi (TL cinsinden) = Δdol + (1 - s_fx)*de (kur değerlemesi)
+    ("dw", "level", "piW")]      # brüt ücret-maaş endeksi büyümesi (TÜİK, 2009 sonrası) = piW
+V6_OBS = {"dkb": "v6_bank", "dg": "v6_fis", "dres": "v6_fx", "ddol": "v6_fx", "dw": "v6_wage"}
 # Not: İstihdam büyümesi ("dl", "diff", "l") denendi; istihdamın GSYH ile zayıf birlikte hareketi (kayıt dışılık, tarım,
 # demografik trend) işsizlik/emek tutma kanalı olmayan modelde GSYH dalgalanmasının %82'sini verimlilik şokuna yüklediği
 # için kullanılmamıştır. Verimlilik şoku bunun yerine sanayide çalışılan saat başına üretimle tanımlanır.
@@ -34,7 +41,8 @@ OBSN = [o[0] for o in OBS]
 ME_SHARE = {"dy": 0.10, "dc": 0.10, "ystar": 0.10, "dinv": 0.10, "spread": 0.10,
             "dcred": 0.20,   # döviz cinsi kredilerin kur kaynaklı yeniden değerlemesi modelde yok -> daha büyük ölçüm hatası
             "exp4": 0.10, "dl": 0.10, "dprod": 0.30,
-            "blts": 0.30}   # anket: örneklem ve yanıt gürültüsü   # sabit ölçüm hatası (veri varyansı payı)
+            "blts": 0.30,   # anket: örneklem ve yanıt gürültüsü   # sabit ölçüm hatası (veri varyansı payı)
+            "dkb": 0.30, "dg": 0.20, "dres": 0.30, "ddol": 0.30, "dw": 0.20}   # v6
 
 def load_obs(start, end):
     d = pd.read_csv(f"{MODEL_DIR}/data/evds_raw.csv", index_col=0)
@@ -49,6 +57,12 @@ def load_obs(start, end):
         "spread": (d["loan_rate"] - rate) / 4, "dcred": 100 * np.log(d["credit_gdp"]).diff(),
         "exp4": 100 * np.log(1 + d["exp12_cpi"] / 100), "dl": 100 * np.log(d["employment"]).diff(),
         "blts": d["blts_std"]}, index=d.index)
+    v = pd.read_csv(f"{MODEL_DIR}/data/v6.csv", index_col=0).reindex(d.index)   # v6 verileri (fetch_v6.py)
+    obs["dkb"] = 100 * np.log(v["bank_eq"] / v["bank_loans"]).diff()
+    obs["dg"] = 100 * np.log(v["g_real"]).diff()
+    obs["dres"] = 100 * (v["nfa_cb"] / v["usdtry_end"]).diff() / (v["y_nom"] / v["usdtry"])
+    obs["ddol"] = 100 * np.log(v["dep_fx"] / v["dep_tot"]).diff()
+    obs["dw"] = 100 * np.log(v["wage_nom"]).diff()
     obs.loc["2014Q1", "dl"] = np.nan   # TÜİK 2014 yöntem revizyonu kaynaklı düzey kırılması
     g = 100 * np.log(d["ind_prod_hour"]).diff()                 # mevsimsellikten arındırılmamış -> çeyrek ortalamaları çıkarılır
     q_ = pd.Series([int(i_[-1]) for i_ in g.index], index=g.index)
@@ -76,7 +90,32 @@ def logprior_one(x, typ, m, s):
                 - (nu + 1) * np.log(x) - nu * s0**2 / (2 * x**2))
     raise ValueError(typ)
 
-def default_priors():
+V6_PRIORS = {
+    "v6_bank": [("xi_s", 1.0, "gamma", 1.0, 0.5), ("xi_i", 2.0, "gamma", 2.0, 1.0), ("xi_n", 0.1, "gamma", 0.1, 0.05),
+                ("kap_b", 0.05, "gamma", 0.05, 0.03), ("rho_csp", 0.9, "beta", 0.9, 0.05), ("sd_kb", 1.0, "invg", 1.0, 4.0),
+                ("sd_csp", 0.1, "invg", 0.1, 4.0)],
+    "v6_mpp": [("rho_mp", 0.7, "beta", 0.7, 0.1), ("phi_mc", 0.05, "gamma", 0.05, 0.03), ("sd_mpp", 0.1, "invg", 0.1, 4.0)],
+    "v6_fis": [("lam_r", 0.3, "beta", 0.3, 0.1), ("rho_g", 0.8, "beta", 0.8, 0.1), ("rho_adm", 0.3, "beta", 0.3, 0.15),
+               ("sd_g", 1.0, "invg", 1.0, 4.0), ("sd_adm", 0.3, "invg", 0.3, 4.0)],
+    "v6_fx": [("kap_fx", 0.3, "gamma", 0.3, 0.15), ("chi_res", 0.01, "gamma", 0.01, 0.005), ("chi_dol", 0.05, "gamma", 0.05, 0.03),
+              ("rho_fx", 0.5, "beta", 0.5, 0.2), ("phi_fq", 0.1, "gamma", 0.1, 0.05), ("rho_dol", 0.8, "beta", 0.8, 0.1),
+              ("psi_dp", 0.5, "normal", 0.5, 0.5), ("psi_dq", 0.0, "normal", 0.0, 0.5), ("sd_fxi", 0.5, "invg", 0.5, 4.0),
+              ("sd_dol", 1.0, "invg", 1.0, 4.0)],
+    "v6_exp": [("om_x", 0.7, "beta", 0.7, 0.15), ("g_c", 0.05, "beta", 0.05, 0.03), ("sd_pb", 0.1, "invg", 0.1, 4.0)],
+    "v6_wage": [("thW", 0.6, "beta", 0.6, 0.1), ("iW", 0.5, "beta", 0.5, 0.15), ("rho_mw", 0.3, "beta", 0.3, 0.15),
+                ("sd_mw", 0.5, "invg", 0.5, 4.0)],
+}
+
+def default_priors(base=None):
+    """v5 önselleri + açık v6 bloklarının önselleri (ücret bloğu açıkken reel ücret katılığı rho_w tahmin edilmez)."""
+    base = M.BASE if base is None else base
+    pr = _v5_priors()
+    if base.get("v6_wage", 0): pr = [q for q in pr if q[0] != "rho_w"]
+    for f, lst in V6_PRIORS.items():
+        if base.get(f, 0): pr += lst
+    return pr
+
+def _v5_priors():
     return [
         ("sigma", 1.8, "gamma", 2.0, 0.5), ("h", 0.53, "beta", 0.7, 0.1), ("eta", 0.5, "gamma", 0.8, 0.2),
         ("thH", 0.63, "beta", 0.6, 0.1), ("thF", 0.6, "beta", 0.5, 0.1), ("dH", 0.3, "beta", 0.5, 0.15),
@@ -144,17 +183,51 @@ class Solver:
         self.P = P
         return P, Q
 
+# ------------------------------------------------------------------ gözlem denklemleri
+def obs_matrix(P, p, obs=None):
+    """Gözlenenleri durum vektörüne [z_t, z_{t-1}] bağlayan Z matrisi."""
+    obs = OBS if obs is None else obs
+    Z = np.zeros((len(obs), 2 * N))
+    Pj = np.eye(N); Psum = np.zeros((N, N))
+    for _ in range(4): Pj = P @ Pj; Psum += Pj
+    om = M.v6_terms(p)["om"]
+    for k, (_, kind, v) in enumerate(obs):
+        if kind == "spread":
+            Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]
+        elif kind == "credit":   # v4: kredi stoku bl (yavaş ayarlanan); gözlenen = Δ(bl - y)
+            for off, sg in ((0, 1), (N, -1)):
+                Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
+        elif kind == "blts":     # kredi standartları (net %, eksi = sıkılaşma) = -kb * dış finansman primi
+            Z[k, IX["spr"]] = -p["kb"]
+        elif kind == "prod":     # işgücü verimliliği büyümesi: Δ(y - l)
+            Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1
+        elif kind == "expect":   # anket: om*E_t Σ_{j=1..4} π_{t+j} + (1-om)*4*pbar_t  (v6 melez beklenti; om=1 iken rasyonel)
+            Z[k, :N] = om * Psum[IX["pi"]]; Z[k, IX["pbar"]] += 4 * (1 - om)
+        elif kind == "bankcap":  # v6: Δ(kb - bl)
+            Z[k, IX["kb"]] += 1; Z[k, IX["bl"]] -= 1; Z[k, N + IX["kb"]] -= 1; Z[k, N + IX["bl"]] += 1
+        elif kind == "res":      # v6: Δres
+            Z[k, IX["res"]] = 1; Z[k, N + IX["res"]] = -1
+        elif kind == "dol":      # v6: Δdol + (1 - s_fx)*de
+            Z[k, IX["dol"]] = 1; Z[k, N + IX["dol"]] = -1; Z[k, IX["de"]] += 1 - p.get("s_fx", 0.4)
+        else:
+            Z[k, IX[v]] = 1
+            if kind == "diff": Z[k, N + IX[v]] = -1
+    return Z
+
 # ------------------------------------------------------------------ tahminci
 class Estimator:
     def __init__(self, start, end, priors=None, fixed=None, base=None, irf_weight=None):
-        self.Ydf, self.means = load_obs(start, end)
-        self.Y = self.Ydf[OBSN].values
-        self.priors = priors or default_priors()
-        self.names = [p[0] for p in self.priors]
         self.base = dict(base or M.BASE); self.base.update(fixed or {})
+        self.obs = [o for o in OBS if o[0] not in V6_OBS or self.base.get(V6_OBS[o[0]], 0)]   # açık blokların gözlenenleri
+        self.obsn = [o[0] for o in self.obs]
+        self.Ydf, self.means = load_obs(start, end)
+        self.Ydf, self.means = self.Ydf[self.obsn], self.means[self.obsn]
+        self.Y = self.Ydf.values
+        self.priors = priors or default_priors(self.base)
+        self.names = [p[0] for p in self.priors]
         self.solver = Solver()
         v = np.nanvar(self.Y, axis=0)
-        self.H = np.diag([ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(OBSN)]) + 1e-8 * np.eye(len(OBSN))
+        self.H = np.diag([ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(self.obsn)]) + 1e-8 * np.eye(len(self.obsn))
         self.irf_weight = IRF_WEIGHT if irf_weight is None else irf_weight
         self.irf_target = load_irf_target() if self.irf_weight > 0 else None
         self._last = None
@@ -183,25 +256,7 @@ class Estimator:
         sds = np.array([p["sd_" + s[2:]] for s in SHOCKS])
         T = np.zeros((2 * N, 2 * N)); T[:N, :N] = P; T[N:, :N] = np.eye(N)
         R = np.zeros((2 * N, len(SHOCKS))); R[:N] = Q * sds
-        Z = np.zeros((len(OBS), 2 * N))
-        KN = p["KN"]; Pj = np.eye(N); Psum = np.zeros((N, N))
-        for _ in range(4): Pj = P @ Pj; Psum += Pj
-        for k, (_, kind, v) in enumerate(OBS):
-            if kind == "spread":
-                Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]; continue
-            if kind == "credit":   # v4: kredi stoku bl (yavaş ayarlanan); gözlenen = Δ(bl - y)
-                for off, sg in ((0, 1), (N, -1)):
-                    Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
-                continue
-            if kind == "blts":     # kredi standartları (net %, eksi = sıkılaşma) = -kb * dış finansman primi
-                Z[k, IX["spr"]] = -p["kb"]; continue
-            if kind == "prod":     # işgücü verimliliği büyümesi: Δ(y - l)
-                Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1
-                continue
-            if kind == "expect":   # E_t Σ_{j=1..4} π_{t+j} = (P + P² + P³ + P⁴)[π, :] z_t
-                Z[k, :N] = Psum[IX["pi"]]; continue
-            Z[k, IX[v]] = 1
-            if kind == "diff": Z[k, N + IX[v]] = -1
+        Z = obs_matrix(P, p, self.obs)
         return T, R, Z
 
     def kalman(self, T, R, Z, smooth=False, Y=None):
