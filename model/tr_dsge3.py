@@ -94,7 +94,7 @@ BASE = dict(
     crd_flow=2,   # 2: karma kredi stoku = (1-om_c)*BGG borcu (QK - N) + om_c*kısıtlı firma kredisi (mod karşılaştırmasında en iyi);
                   # 1: akım + kur değerlemesi; 0: v4 tanımı b* = QK - N
     # --- v6 blok anahtarları (0 = kapalı; tümü 0 iken model v5'tir)
-    v6_bank=0, v6_mpp=0, v6_fis=0, v6_fx=0, v6_exp=0, v6_wage=0,
+    v6_bank=1, v6_mpp=1, v6_fis=1, v6_fx=1, v6_exp=1, v6_wage=1,
     # (1) banka sermayesi ve kredi arzı (Gerali-Neri-Sessa-Signoretti 2010 çizgisinde, indirgenmiş):
     #   kb = th_b*kb(-1) + (1-th_b)*bl + xi_s*spr - xi_i*(i - i(-1)) + xi_n*n + e_kb
     #   (kâr marjı sermayeyi artırır; faiz artışı vade uyumsuzluğu nedeniyle sermayeyi aşındırır; firma net servetindeki düşüş

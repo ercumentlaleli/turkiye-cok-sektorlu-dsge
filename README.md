@@ -1,7 +1,7 @@
 # Türkiye Çok Sektörlü Ağlı Genel Denge Modeli
 
 Türkiye için küçük açık ekonomi Yeni Keynesyen DSGE modeli. Model 2006–2019 verisiyle Bayesçi yöntemle tahmin edilmiş,
-yatırım, sermaye birikimi, finansal hızlandırıcı ve borçlu tarafı kredi kanalı içerecek şekilde genişletilmiş, sektörel uydu denklemleri (Schorfheide-Sill-Kryshko, 2010) ve LP-IV ile doğrulanmış, ardından TÜİK 2023 girdi-çıktı
+yatırım, sermaye birikimi, finansal hızlandırıcı, borçlu tarafı kredi kanalı, banka sermayesi ve kredi arzı, makroihtiyati araç, maliye, döviz müdahalesi ve dolarizasyon, kısmi güvenilirlik ve nominal ücret katılığı içerecek şekilde genişletilmiş, sektörel uydu denklemleri (Schorfheide-Sill-Kryshko, 2010) ve LP-IV ile doğrulanmış, ardından TÜİK 2023 girdi-çıktı
 tablolarına dayalı 32 sektörlü bir ağ modeline genişletilmiştir (Bouakez-Cardia-Ruge-Murcia; Pasten-Schoenle-Weber çizgisi).
 
 Depoda tüm kod, veri, sonuçlar, teknik not (Word) ve etkileşimli bir Streamlit arayüzü bulunur.
@@ -16,7 +16,7 @@ streamlit run streamlit_app.py
 | Sayfa | İçerik |
 |---|---|
 | Şok gezgini | 8 makro ve 32 sektörel şokun sektörel fiyat/üretim ve makro tepkileri. Ağsız modelle karşılaştırma ve CSV indirme içerir. |
-| Senaryo analizi | Para politikası kuralı (φπ, ρᵢ, φe, φΔy), girdi-çıktı ağı ve sektörel fiyat katılıkları değiştirilerek 159 denklemli model canlı çözülür. Sonuç temel senaryoyla karşılaştırılır. |
+| Senaryo analizi | Para politikası kuralı (φπ, ρᵢ, φe, φΔy), girdi-çıktı ağı ve sektörel fiyat katılıkları değiştirilerek 181 denklemli model canlı çözülür. Sonuç temel senaryoyla karşılaştırılır. |
 | Model sonuçları | Kalibrasyon, Bayesçi tahmin, dönem karşılaştırması, SSK, LP-IV ve çok sektörlü model grafik ve tabloları |
 | Metodoloji | Özet ve teknik notların indirilmesi |
 
@@ -28,16 +28,18 @@ app_utils.py              Ortak grafik ve veri fonksiyonları
 pages/                    Uygulama sayfaları
 model/
   tr_dsge.py, tr_dsge2.py Toplulaştırılmış DSGE'nin önceki sürümleri (v1 kalibre, v2: 23 denklem, 8 şok)
-  tr_dsge3.py             Tahmin edilen model (v5: yatırım, finansal hızlandırıcı, borçlu tarafı kredi kanalı, kredi kısıtlı yatırım, yatırım planlama ve ticaret gecikmeleri; 38 denklem, 10 şok)
+  tr_dsge3.py             Tahmin edilen model (v6: v5'e banka sermayesi/kredi arzı, makroihtiyati araç, maliye, döviz müdahalesi/dolarizasyon, melez beklenti ve nominal ücret blokları eklenmiştir; bloklar anahtarlıdır, tümü kapalıyken model v5'tir; 53 denklem, 19 şok)
   dsge_est.py             Kalman filtresi, düzleştirici, posterior mod, RWMH, R-hat
-  step1.py / s1_results.py  Genişletilmiş model tahmini (13 gözlenen, LP-IV etki-tepki hedefli) ve sonuçları
+  step1.py / s1_results.py  Genişletilmiş model tahmini (18 gözlenen, LP-IV etki-tepki hedefli) ve sonuçları
+  v6_results.py           v6 bloklarının şoklarına etki-tepkiler ve güvenilirlik karşı-olgusalı
+  fetch_v6.py             v6 ek verileri (EVDS API: banka özkaynak/kredi, devlet tüketimi, TCMB net döviz pozisyonu, döviz tevdiatı, ücret endeksi)
   lp_bank.py, lp_fit.py   Banka kanalı LP-IV testi (kredi, anket) ve model–LP-IV etki-tepki karşılaştırması
   step2.py / s2_results.py  2023Ç3–2026Ç2 kısmi yeniden tahmin
   ssk.py, ssk_fig.py      SSK uydu denklemleri (25 NACE-2 sektörü)
   lpiv.py, compare.py     LP-IV sağlaması ve ağ testi
   parse_io.py, io_agg.py, network.py  TÜİK girdi-çıktı tablosu işleme (64 → 32 sektör), Leontief ölçüleri
   calvo_est.py            Sektörel Calvo parametresi tahmini
-  ms_model.py             32 sektörlü ağlı model (159 denklem)
+  ms_model.py             32 sektörlü ağlı model (181 denklem)
   ms_experiments.py       Karşı-olgusal deneyler ve gezgin verisi (explorer_data.json)
   msdsge.py, step_ms.py, ms_results.py  Markov rejim değişkenli DSGE (2006–2026; Farmer-Waggoner-Zha çözümü, Kim filtresi)
   data/                   EVDS ve dış veriler (financial.csv: reel yatırım ve ticari kredi faizi), data/io/ altında TÜİK girdi-çıktı tabloları
@@ -49,7 +51,7 @@ docs/                     Teknik not (65 sayfa) ve şok tanımlaması eki (Word)
 Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne göredir.
 
 0. `python model/lp_bank.py`: kredi ve banka değişkenlerinin LP-IV tepkileri (`lp_bank.json`, tahminde LP-IV hedefi olarak kullanılır).
-1. `python model/step1.py mode post` (önceki posteriordan başlatılan mod; ana mod olarak `s1_mode.json`'a kopyalanır), ardından dört zincir için `python model/step1.py chain <1-4> 60000` ve `python model/s1_results.py`: tahmin ve sonuçlar. Bu adım uzun sürer, MCMC zincirleri `.gitignore`'dadır. Depoda inceltilmiş posterior çekilişler (`s1_draws.npy`) bulunur. `python model/lp_fit.py` model ve LP-IV tepkilerini karşılaştırır.
+1. `python model/step1.py mode post` (önceki posteriordan başlatılan mod; ana mod olarak `s1_mode.json`'a kopyalanır), ardından dört zincir için `python model/step1.py chain <1-4> 80000` ve `python model/s1_results.py`: tahmin ve sonuçlar. Bu adım uzun sürer, MCMC zincirleri `.gitignore`'dadır. Depoda inceltilmiş posterior çekilişler (`s1_draws.npy`) bulunur. `python model/lp_fit.py` model ve LP-IV tepkilerini karşılaştırır; `python model/v6_results.py` v6 bloklarının şoklarını ve güvenilirlik karşı-olgusalını üretir. v6 ek verileri `python model/fetch_v6.py` ile indirilir (`EVDS_API_KEY` gerekir).
 2. `python model/step2.py mode`, ardından `python model/step2.py chain 2023Q3 <1-4> 60000` ve `python model/s2_results.py`: dönem karşılaştırması. Zincirler `.gitignore`'dadır; `s2_results.py` bunları ısınma sonrası 10'da bir inceltip `s2_draws.npy`'ye yazar ve depodaki bu dosyayla da çalışır.
 3. `python model/ssk.py` ve ardından `python model/ssk_fig.py`: sektörel uydu denklemleri.
 4. `python model/lpiv.py` ve ardından `python model/compare.py`: LP-IV sağlaması.

@@ -22,3 +22,8 @@ elif stage == "chain":
     x0 = np.array(m["theta"]) + 0.3 * np.linalg.cholesky(cov) @ np.random.default_rng(seed + 10).standard_normal(len(m["theta"]))
     while not np.isfinite(E.logpost(x0)): x0 = np.array(m["theta"])
     E.rwmh(x0, cov, nd, 0.28, seed, f"s1_chain{seed}.npy")
+elif stage == "cont":   # mevcut zinciri son çekilişten sürdür (kesinti sonrası): python step1.py cont <tohum> <toplam çekiliş>
+    seed, ntot = int(sys.argv[2]), int(sys.argv[3])
+    cov = np.load("s1_cov.npy"); old = np.load(f"s1_chain{seed}.npy"); n0 = len(old)
+    rest = E.rwmh(old[-1], cov, ntot - n0, 0.28, 1000 + seed + n0, f"s1_cont{seed}.npy")
+    np.save(f"s1_chain{seed}.npy", np.vstack([old, rest]))

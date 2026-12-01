@@ -152,13 +152,15 @@ class MSEstimator:
         if sol is None: return None
         self.P0 = [s_[0] for s_ in sol]
         Ts, Rs, Zs, cs = [], [], [], []
-        E = DE.Estimator.__new__(DE.Estimator)          # gözlem matrisini dsge_est ile aynı kurala göre kur
+        Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs) for s in range(S)]
+        # durum vektörü [z_t; z_{t-1}(L)]: gözlem denklemlerinde gecikmesi kullanılan değişkenler (L) dışındaki gecikmeler atılır
+        L = np.where(np.any(np.abs(np.vstack([z[:, N:] for z in Zf])) > 0, axis=0))[0]; nL = len(L)
         for s, (a, b) in enumerate(STATES):
             P, Q = sol[s]; p = plist[s]
             sds = np.array([p["sd_" + x[2:]] for x in SHOCKS])
-            T = np.zeros((2 * N, 2 * N)); T[:N, :N] = P; T[N:, :N] = np.eye(N)
-            R = np.zeros((2 * N, len(SHOCKS))); R[:N] = Q * sds
-            Z = DE.obs_matrix(P, p, self.obs)
+            T = np.zeros((N + nL, N + nL)); T[:N, :N] = P; T[N + np.arange(nL), L] = 1.0
+            R = np.zeros((N + nL, len(SHOCKS))); R[:N] = Q * sds
+            Z = np.hstack([Zf[s][:, :N], Zf[s][:, N + L]])
             c = np.zeros(len(self.obsn))
             if b == 1:
                 for k_, o in enumerate(self.obsn):
