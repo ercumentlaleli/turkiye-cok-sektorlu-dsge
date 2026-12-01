@@ -14,7 +14,8 @@ E = MS.MSEstimator()
 BURN = 8000   # ilk 8.000 çekiliş atılır (mod içi yavaş karışma)
 files = sorted(glob.glob("ms_chain*.npy"))
 if files:
-    np.save("ms_draws.npy", np.stack([np.load(f)[BURN::5] for f in files]))   # inceltilmiş çekilişler (zincir x çekiliş x param)
+    _ch = [np.load(f) for f in files]; _n = min(len(c) for c in _ch)    # zincirler eşit uzunlukta kesilir
+    np.save("ms_draws.npy", np.stack([c[BURN:_n:5] for c in _ch]))   # inceltilmiş çekilişler (zincir x çekiliş x param)
 ch = list(np.load("ms_draws.npy")); D = np.vstack(ch); R = rhat(ch)
 tab = pd.DataFrame({"prior": [q[2] for q in E.priors], "prior_mean": [q[3] for q in E.priors], "post_mean": D.mean(0),
                     "p05": np.percentile(D, 5, 0), "p95": np.percentile(D, 95, 0), "rhat": R}, index=E.names)
