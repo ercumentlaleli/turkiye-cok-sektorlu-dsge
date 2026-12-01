@@ -20,7 +20,7 @@ SHOCKS = [("e_csp", "Kredi arzı (kalıcı standart\nsıkılaşması)", "#e34948
           ("e_g", "Kamu harcaması", "#1baf7a"), ("e_fxi", "Döviz satışı\n(müdahale)", "#2a78d6"),
           ("e_pb", "Güvenilirlik kaybı\n(algılanan hedef ↑)", "#6250d6"), ("e_mw", "Asgari ücret\n(ücret maliyeti)", "#eda100")]
 VARS = [("y", "GSYH (%)", 1), ("pi", "TÜFE enfl. (yıllık puan)", 4), ("bl", "Reel kredi (%)", 1), ("i", "Politika faizi (yıllık puan)", 4),
-        ("q", "Reel kur (%, + = değer kaybı)", 1)]
+        ("q", "Reel kur (%; +: değer kaybı)", 1)]
 
 def params(theta=None, names=None, extra=None):
     p = dict(M.BASE); p.update(pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).post_mean.to_dict())
