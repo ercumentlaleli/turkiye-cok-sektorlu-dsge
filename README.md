@@ -43,7 +43,7 @@ model/
   ms_experiments.py       Karşı-olgusal deneyler ve gezgin verisi (explorer_data.json)
   msdsge.py, step_ms.py, ms_results.py  Markov rejim değişkenli DSGE (2006–2026; Farmer-Waggoner-Zha çözümü, Kim filtresi)
   data/                   EVDS ve dış veriler (financial.csv: reel yatırım ve ticari kredi faizi), data/io/ altında TÜİK girdi-çıktı tabloları
-docs/                     Teknik not (65 sayfa) ve şok tanımlaması eki (Word)
+docs/                     Teknik not (71 sayfa) ve şok tanımlaması eki (Word)
 ```
 
 ## Yeniden üretim sırası

@@ -36,7 +36,7 @@ duruş, gözlenemeyen tek bir araçla temsil edilmektedir.
 """)
 
 st.subheader("Dokümanlar")
-for fn, lab in [("Turkiye_Cok_Sektorlu_Genel_Denge_Modeli_Teknik_Not.docx", "Teknik not (Word, 56 sayfa)"),
+for fn, lab in [("Turkiye_Cok_Sektorlu_Genel_Denge_Modeli_Teknik_Not.docx", "Teknik not (Word, 71 sayfa)"),
                 ("Sok_Tanimlamasi_Teknik_Not_Eki.docx", "Şokların tanımlanması — teknik not eki (Word)")]:
     p = DOCS_DIR / fn
     if p.exists():
