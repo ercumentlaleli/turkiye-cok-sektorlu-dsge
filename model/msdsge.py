@@ -31,15 +31,15 @@ S = len(STATES)
 def solve_ms(plist, Pi, tol=1e-9, maxit=4000, P0=None):
     """plist: S rejimin parametre sözlükleri; Pi: SxS geçiş matrisi. Döner: [(P_s, Q_s)] veya None."""
     mats = [M.build(p) for p in plist]
-    P = [np.zeros((N, N)) if P0 is None else P0[s].copy() for s in range(S)]
+    A0, A1, A2 = (np.stack([m[k] for m in mats]) for k in range(3))
+    col = np.where(np.any(A2 != 0, axis=(0, 1)))[0]          # P'nin yalnızca gecikmesi modelde yer alan sütunları sıfırdan farklıdır
+    P = np.zeros((S, N, N)) if P0 is None else np.stack(P0)
     for it in range(maxit):
-        Pn = []
-        for s in range(S):
-            A0, A1, A2, _ = mats[s]
-            EP = sum(Pi[s, j] * P[j] for j in range(S))
-            try: Pn.append(-np.linalg.solve(A0 @ EP + A1, A2))
-            except np.linalg.LinAlgError: return None
-        diff = max(np.max(np.abs(Pn[s] - P[s])) for s in range(S)); P = Pn
+        EP = np.einsum("sj,jkl->skl", Pi, P[:, :, col]); G = A1.copy(); G[:, :, col] += A0 @ EP
+        Pn = np.zeros_like(P)
+        try: Pn[:, :, col] = -np.linalg.solve(G, A2[:, :, col])
+        except np.linalg.LinAlgError: return None
+        diff = np.max(np.abs(Pn - P)); P = Pn
         if not np.isfinite(diff) or diff > 1e6: return None
         if diff < tol: break
     else:
@@ -70,32 +70,33 @@ def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
     a = [np.zeros(n) for _ in range(S)]
     Pm = [la.solve_discrete_lyapunov(Ts[0], Rs[0] @ Rs[0].T) for _ in range(S)]
     ll = 0.0; filt = np.zeros((T_, S))
+    # toplu (batch) hesap: ilk boyut önceki rejim i, ikinci boyut şimdiki rejim j
+    T = np.stack(Ts); Tt = T.transpose(0, 2, 1); RR = np.stack([R @ R.T for R in Rs]); Z = np.stack(Zs); c = np.stack(cs)
+    a = np.stack(a); Pm = np.stack(Pm)
     for t in range(T_):
-        ok = ~np.isnan(Y[t])
-        a_new = np.zeros((S, S, n)); P_new = np.zeros((S, S, n, n)); lik = np.zeros((S, S))
-        for i in range(S):            # önceki rejim
-            for j in range(S):        # şimdiki rejim
-                ap = Ts[j] @ a[i]; Pp = Ts[j] @ Pm[i] @ Ts[j].T + Rs[j] @ Rs[j].T
-                if ok.any():
-                    Zt = Zs[j][ok]; v = Y[t, ok] - cs[j][ok] - Zt @ ap
-                    F = Zt @ Pp @ Zt.T + H[np.ix_(ok, ok)]
-                    try: cF = la.cho_factor(F)
-                    except la.LinAlgError: return -np.inf, None
-                    Fi_v = la.cho_solve(cF, v)
-                    K = Pp @ Zt.T @ la.cho_solve(cF, np.eye(len(v)))
-                    a_new[i, j] = ap + K @ v; P_new[i, j] = Pp - K @ Zt @ Pp
-                    lik[i, j] = np.exp(-0.5 * (len(v) * np.log(2 * np.pi) + 2 * np.sum(np.log(np.diag(cF[0]))) + v @ Fi_v))
-                else:
-                    a_new[i, j], P_new[i, j], lik[i, j] = ap, Pp, 1.0
-        joint = (pr[:, None] * Pi) * lik
+        ok = ~np.isnan(Y[t]); m = int(ok.sum())
+        ap = np.einsum("jkl,il->ijk", T, a)
+        Pp = (T[None] @ Pm[:, None]) @ Tt[None] + RR[None]
+        if m:
+            Zt = Z[:, ok]; PZ = Pp @ Zt.transpose(0, 2, 1)[None]                      # (i,j,n,m)
+            v = Y[t, ok] - c[None][:, :, ok] - np.einsum("jkl,ijl->ijk", Zt, ap)
+            F = Zt[None] @ PZ + H[np.ix_(ok, ok)]
+            try: Lc = np.linalg.cholesky(F)
+            except np.linalg.LinAlgError: return -np.inf, None
+            Li = np.linalg.solve(Lc, np.concatenate([PZ.transpose(0, 1, 3, 2), v[..., None]], axis=-1))
+            W, u = Li[..., :-1], Li[..., -1]                                          # W = L^{-1} Z P,  u = L^{-1} v
+            a_new = ap + np.einsum("ijmn,ijm->ijn", W, u); P_new = Pp - W.transpose(0, 1, 3, 2) @ W
+            lg = -0.5 * (m * np.log(2 * np.pi) + (u ** 2).sum(-1)) - np.log(np.diagonal(Lc, axis1=-2, axis2=-1)).sum(-1)
+        else:
+            a_new, P_new, lg = ap, Pp, np.zeros((S, S))
+        mx = lg.max(); joint = (pr[:, None] * Pi) * np.exp(lg - mx)                   # log-toplam-üs: taşma/sıfırlanma önlenir
         tot = joint.sum()
         if not np.isfinite(tot) or tot <= 0: return -np.inf, None
-        ll += np.log(tot); joint /= tot
+        ll += np.log(tot) + mx; joint /= tot
         pr = joint.sum(0); filt[t] = pr
-        for j in range(S):            # Kim birleştirmesi
-            w = joint[:, j] / max(pr[j], 1e-300)
-            a[j] = (w[:, None] * a_new[:, j]).sum(0)
-            Pm[j] = sum(w[i] * (P_new[i, j] + np.outer(a_new[i, j] - a[j], a_new[i, j] - a[j])) for i in range(S))
+        w = joint / np.maximum(pr, 1e-300)                                            # Kim birleştirmesi
+        a = np.einsum("ij,ijn->jn", w, a_new); d = a_new - a[None]
+        Pm = np.einsum("ij,ijkl->jkl", w, P_new, optimize=True) + np.einsum("ij,ijk,ijl->jkl", w, d, d, optimize=True)
     return ll, filt
 
 
@@ -135,6 +136,9 @@ class MSEstimator:
         self.H = np.diag([DE.ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(self.obsn)]) + 1e-8 * np.eye(len(self.obsn))
         self.P0 = None
 
+    find_mode_bfgs = DE.Estimator.find_mode_bfgs   # aynı mod araması ve uyarlamalı pilot (yalnızca self.logpost kullanır)
+    pilot = DE.Estimator.pilot
+
     def regime_params(self, th):
         d = dict(zip(self.names, th)); plist = []
         for (a, b) in STATES:
@@ -165,13 +169,16 @@ class MSEstimator:
         epi = expected_inflation([x[0] for x in sol], Pi)   # anket beklentisi çözümle aynı rejim geçişlerini kullanır
         Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs, epi4=epi[s]) for s in range(S)]
         # durum vektörü [z_t; z_{t-1}(L)]: gözlem denklemlerinde gecikmesi kullanılan değişkenler (L) dışındaki gecikmeler atılır
-        L = np.where(np.any(np.abs(np.vstack([z[:, N:] for z in Zf])) > 0, axis=0))[0]; nL = len(L)
+        # ve z_t içinde ne geçişte ne gözlemde kullanılan değişkenler atılır (olabilirlik aynı)
+        L = np.where(np.any([np.any(z[:, N:] != 0, axis=0) for z in Zf], axis=0))[0]; nL = len(L)
+        U = np.where(np.any([np.any(z[:, :N] != 0, axis=0) for z in Zf] + [np.any(x[0] != 0, axis=0) for x in sol], axis=0)
+                     | np.isin(np.arange(N), L))[0]; nU = len(U)
         for s, (a, b) in enumerate(STATES):
             P, Q = sol[s]; p = plist[s]
             sds = np.array([p["sd_" + x[2:]] for x in SHOCKS])
-            T = np.zeros((N + nL, N + nL)); T[:N, :N] = P; T[N + np.arange(nL), L] = 1.0
-            R = np.zeros((N + nL, len(SHOCKS))); R[:N] = Q * sds
-            Z = np.hstack([Zf[s][:, :N], Zf[s][:, N + L]])
+            T = np.zeros((nU + nL, nU + nL)); T[:nU, :nU] = P[np.ix_(U, U)]; T[nU + np.arange(nL), np.searchsorted(U, L)] = 1.0
+            R = np.zeros((nU + nL, len(SHOCKS))); R[:nU] = (Q * sds)[U]
+            Z = np.hstack([Zf[s][:, U], Zf[s][:, N + L]])
             c = np.zeros(len(self.obsn))
             if b == 1:
                 for k_, o in enumerate(self.obsn):

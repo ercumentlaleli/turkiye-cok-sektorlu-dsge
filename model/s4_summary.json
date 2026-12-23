@@ -1,114 +1,114 @@
 {
  "F_first_stage_median": 31.526247832863362,
  "mp_PP": {
-  "ssk_h4": -1.55,
+  "ssk_h4": -1.36,
   "lp_h4": -2.46,
   "lp_h4_se": 2.33,
-  "ssk_h8": -1.87,
+  "ssk_h8": -1.61,
   "lp_h8": -2.12,
   "lp_h8_se": 2.77
  },
  "mp_IP": {
-  "ssk_h4": -0.41,
+  "ssk_h4": -0.67,
   "lp_h4": -0.83,
   "lp_h4_se": 1.28,
-  "ssk_h8": -0.16,
+  "ssk_h8": -0.4,
   "lp_h8": -4.2,
   "lp_h8_se": 1.68
  },
  "oil_PP": {
-  "ssk_h4": 0.32,
+  "ssk_h4": 0.43,
   "lp_h4": 1.37,
   "lp_h4_se": 0.59,
-  "ssk_h8": 0.06,
+  "ssk_h8": 0.32,
   "lp_h8": 1.16,
   "lp_h8_se": 0.98
  },
  "oil_IP": {
-  "ssk_h4": -0.29,
+  "ssk_h4": -0.31,
   "lp_h4": 0.34,
   "lp_h4_se": 0.5,
-  "ssk_h8": -0.37,
+  "ssk_h8": -0.27,
   "lp_h8": -0.72,
   "lp_h8_se": 0.54
  },
  "kesit": {
   "mp_PP_h2": {
-   "spearman": 0.56,
-   "perm_p": 0.002,
+   "spearman": 0.61,
+   "perm_p": 0.001,
    "isaret_uyumu": 0.76
   },
   "mp_PP_h4": {
-   "spearman": 0.52,
-   "perm_p": 0.006,
+   "spearman": 0.57,
+   "perm_p": 0.002,
    "isaret_uyumu": 0.96
   },
   "mp_PP_h8": {
-   "spearman": 0.25,
-   "perm_p": 0.122,
+   "spearman": 0.31,
+   "perm_p": 0.064,
    "isaret_uyumu": 0.76
   },
   "mp_IP_h2": {
-   "spearman": 0.43,
-   "perm_p": 0.019,
+   "spearman": 0.34,
+   "perm_p": 0.053,
    "isaret_uyumu": 0.6
   },
   "mp_IP_h4": {
-   "spearman": 0.26,
-   "perm_p": 0.107,
-   "isaret_uyumu": 0.68
-  },
-  "mp_IP_h8": {
-   "spearman": 0.4,
-   "perm_p": 0.024,
+   "spearman": 0.3,
+   "perm_p": 0.077,
    "isaret_uyumu": 0.64
   },
+  "mp_IP_h8": {
+   "spearman": 0.31,
+   "perm_p": 0.068,
+   "isaret_uyumu": 0.76
+  },
   "oil_PP_h2": {
-   "spearman": 0.66,
-   "perm_p": 0.0,
+   "spearman": 0.64,
+   "perm_p": 0.001,
    "isaret_uyumu": 0.76
   },
   "oil_PP_h4": {
-   "spearman": 0.45,
-   "perm_p": 0.017,
-   "isaret_uyumu": 0.76
+   "spearman": 0.47,
+   "perm_p": 0.011,
+   "isaret_uyumu": 0.8
   },
   "oil_PP_h8": {
-   "spearman": 0.27,
-   "perm_p": 0.103,
-   "isaret_uyumu": 0.48
+   "spearman": 0.22,
+   "perm_p": 0.141,
+   "isaret_uyumu": 0.56
   },
   "oil_IP_h2": {
-   "spearman": 0.06,
-   "perm_p": 0.371,
-   "isaret_uyumu": 0.48
+   "spearman": 0.22,
+   "perm_p": 0.131,
+   "isaret_uyumu": 0.44
   },
   "oil_IP_h4": {
-   "spearman": -0.22,
-   "perm_p": 0.853,
-   "isaret_uyumu": 0.36
+   "spearman": -0.21,
+   "perm_p": 0.839,
+   "isaret_uyumu": 0.4
   },
   "oil_IP_h8": {
-   "spearman": 0.5,
-   "perm_p": 0.005,
-   "isaret_uyumu": 0.8
+   "spearman": 0.52,
+   "perm_p": 0.003,
+   "isaret_uyumu": 0.72
   }
  },
  "ag_testi": {
   "SSK_petrol_h4": {
    "tum": {
     "R2_dogrudan": 0.76,
-    "R2_ag_dahil": 0.81,
-    "b_dolayli": -5.34,
-    "t_dolayli": -2.39,
-    "F_p": 0.026
+    "R2_ag_dahil": 0.78,
+    "b_dolayli": -3.26,
+    "t_dolayli": -1.36,
+    "F_p": 0.189
    },
    "C19_haric": {
-    "R2_dogrudan": 0.02,
-    "R2_ag_dahil": 0.22,
-    "b_dolayli": -21.93,
-    "t_dolayli": -2.33,
-    "F_p": 0.03
+    "R2_dogrudan": 0.08,
+    "R2_ag_dahil": 0.16,
+    "b_dolayli": -14.84,
+    "t_dolayli": -1.4,
+    "F_p": 0.175
    }
   },
   "LP_petrol_h4": {
@@ -129,34 +129,34 @@
   },
   "SSK_petrol_h8": {
    "tum": {
-    "R2_dogrudan": 0.63,
-    "R2_ag_dahil": 0.63,
-    "b_dolayli": -0.44,
-    "t_dolayli": -0.22,
-    "F_p": 0.829
+    "R2_dogrudan": 0.52,
+    "R2_ag_dahil": 0.53,
+    "b_dolayli": 1.85,
+    "t_dolayli": 0.7,
+    "F_p": 0.493
    },
    "C19_haric": {
-    "R2_dogrudan": 0.11,
-    "R2_ag_dahil": 0.13,
-    "b_dolayli": -5.76,
-    "t_dolayli": -0.64,
-    "F_p": 0.528
+    "R2_dogrudan": 0.16,
+    "R2_ag_dahil": 0.16,
+    "b_dolayli": 1.91,
+    "t_dolayli": 0.16,
+    "F_p": 0.875
    }
   },
   "SSK_faiz_h4": {
    "tum": {
-    "R2_dogrudan": 0.34,
-    "R2_ag_dahil": 0.51,
-    "b_dolayli": -9.99,
-    "t_dolayli": -2.77,
-    "F_p": 0.011
+    "R2_dogrudan": 0.4,
+    "R2_ag_dahil": 0.55,
+    "b_dolayli": -9.51,
+    "t_dolayli": -2.74,
+    "F_p": 0.012
    },
    "C19_haric": {
-    "R2_dogrudan": 0.27,
-    "R2_ag_dahil": 0.47,
-    "b_dolayli": -13.57,
-    "t_dolayli": -2.85,
-    "F_p": 0.01
+    "R2_dogrudan": 0.3,
+    "R2_ag_dahil": 0.5,
+    "b_dolayli": -13.23,
+    "t_dolayli": -2.9,
+    "F_p": 0.009
    }
   },
   "LP_faiz_h4": {
@@ -177,18 +177,18 @@
   },
   "SSK_kurprimi_h4": {
    "tum": {
-    "R2_dogrudan": 0.41,
-    "R2_ag_dahil": 0.49,
-    "b_dolayli": 3.08,
-    "t_dolayli": 1.81,
-    "F_p": 0.085
+    "R2_dogrudan": 0.24,
+    "R2_ag_dahil": 0.31,
+    "b_dolayli": 3.61,
+    "t_dolayli": 1.51,
+    "F_p": 0.144
    },
    "C19_haric": {
-    "R2_dogrudan": 0.19,
-    "R2_ag_dahil": 0.42,
-    "b_dolayli": 6.15,
-    "t_dolayli": 2.93,
-    "F_p": 0.008
+    "R2_dogrudan": 0.06,
+    "R2_ag_dahil": 0.32,
+    "b_dolayli": 8.22,
+    "t_dolayli": 2.85,
+    "F_p": 0.009
    }
   }
  }

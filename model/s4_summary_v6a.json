@@ -1,0 +1,195 @@
+{
+ "F_first_stage_median": 31.526247832863362,
+ "mp_PP": {
+  "ssk_h4": -1.55,
+  "lp_h4": -2.46,
+  "lp_h4_se": 2.33,
+  "ssk_h8": -1.87,
+  "lp_h8": -2.12,
+  "lp_h8_se": 2.77
+ },
+ "mp_IP": {
+  "ssk_h4": -0.41,
+  "lp_h4": -0.83,
+  "lp_h4_se": 1.28,
+  "ssk_h8": -0.16,
+  "lp_h8": -4.2,
+  "lp_h8_se": 1.68
+ },
+ "oil_PP": {
+  "ssk_h4": 0.32,
+  "lp_h4": 1.37,
+  "lp_h4_se": 0.59,
+  "ssk_h8": 0.06,
+  "lp_h8": 1.16,
+  "lp_h8_se": 0.98
+ },
+ "oil_IP": {
+  "ssk_h4": -0.29,
+  "lp_h4": 0.34,
+  "lp_h4_se": 0.5,
+  "ssk_h8": -0.37,
+  "lp_h8": -0.72,
+  "lp_h8_se": 0.54
+ },
+ "kesit": {
+  "mp_PP_h2": {
+   "spearman": 0.56,
+   "perm_p": 0.002,
+   "isaret_uyumu": 0.76
+  },
+  "mp_PP_h4": {
+   "spearman": 0.52,
+   "perm_p": 0.006,
+   "isaret_uyumu": 0.96
+  },
+  "mp_PP_h8": {
+   "spearman": 0.25,
+   "perm_p": 0.122,
+   "isaret_uyumu": 0.76
+  },
+  "mp_IP_h2": {
+   "spearman": 0.43,
+   "perm_p": 0.019,
+   "isaret_uyumu": 0.6
+  },
+  "mp_IP_h4": {
+   "spearman": 0.26,
+   "perm_p": 0.107,
+   "isaret_uyumu": 0.68
+  },
+  "mp_IP_h8": {
+   "spearman": 0.4,
+   "perm_p": 0.024,
+   "isaret_uyumu": 0.64
+  },
+  "oil_PP_h2": {
+   "spearman": 0.66,
+   "perm_p": 0.0,
+   "isaret_uyumu": 0.76
+  },
+  "oil_PP_h4": {
+   "spearman": 0.45,
+   "perm_p": 0.017,
+   "isaret_uyumu": 0.76
+  },
+  "oil_PP_h8": {
+   "spearman": 0.27,
+   "perm_p": 0.103,
+   "isaret_uyumu": 0.48
+  },
+  "oil_IP_h2": {
+   "spearman": 0.06,
+   "perm_p": 0.371,
+   "isaret_uyumu": 0.48
+  },
+  "oil_IP_h4": {
+   "spearman": -0.22,
+   "perm_p": 0.853,
+   "isaret_uyumu": 0.36
+  },
+  "oil_IP_h8": {
+   "spearman": 0.5,
+   "perm_p": 0.005,
+   "isaret_uyumu": 0.8
+  }
+ },
+ "ag_testi": {
+  "SSK_petrol_h4": {
+   "tum": {
+    "R2_dogrudan": 0.76,
+    "R2_ag_dahil": 0.81,
+    "b_dolayli": -5.34,
+    "t_dolayli": -2.39,
+    "F_p": 0.026
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.02,
+    "R2_ag_dahil": 0.22,
+    "b_dolayli": -21.93,
+    "t_dolayli": -2.33,
+    "F_p": 0.03
+   }
+  },
+  "LP_petrol_h4": {
+   "tum": {
+    "R2_dogrudan": 0.66,
+    "R2_ag_dahil": 0.66,
+    "b_dolayli": 4.65,
+    "t_dolayli": 0.53,
+    "F_p": 0.598
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.27,
+    "R2_ag_dahil": 0.41,
+    "b_dolayli": -78.29,
+    "t_dolayli": -2.26,
+    "F_p": 0.035
+   }
+  },
+  "SSK_petrol_h8": {
+   "tum": {
+    "R2_dogrudan": 0.63,
+    "R2_ag_dahil": 0.63,
+    "b_dolayli": -0.44,
+    "t_dolayli": -0.22,
+    "F_p": 0.829
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.11,
+    "R2_ag_dahil": 0.13,
+    "b_dolayli": -5.76,
+    "t_dolayli": -0.64,
+    "F_p": 0.528
+   }
+  },
+  "SSK_faiz_h4": {
+   "tum": {
+    "R2_dogrudan": 0.34,
+    "R2_ag_dahil": 0.51,
+    "b_dolayli": -9.99,
+    "t_dolayli": -2.77,
+    "F_p": 0.011
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.27,
+    "R2_ag_dahil": 0.47,
+    "b_dolayli": -13.57,
+    "t_dolayli": -2.85,
+    "F_p": 0.01
+   }
+  },
+  "LP_faiz_h4": {
+   "tum": {
+    "R2_dogrudan": 0.53,
+    "R2_ag_dahil": 0.53,
+    "b_dolayli": -4.32,
+    "t_dolayli": -0.43,
+    "F_p": 0.674
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.17,
+    "R2_ag_dahil": 0.31,
+    "b_dolayli": -25.19,
+    "t_dolayli": -2.1,
+    "F_p": 0.048
+   }
+  },
+  "SSK_kurprimi_h4": {
+   "tum": {
+    "R2_dogrudan": 0.41,
+    "R2_ag_dahil": 0.49,
+    "b_dolayli": 3.08,
+    "t_dolayli": 1.81,
+    "F_p": 0.085
+   },
+   "C19_haric": {
+    "R2_dogrudan": 0.19,
+    "R2_ag_dahil": 0.42,
+    "b_dolayli": 6.15,
+    "t_dolayli": 2.93,
+    "F_p": 0.008
+   }
+  }
+ }
+}

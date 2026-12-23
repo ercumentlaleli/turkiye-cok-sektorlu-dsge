@@ -1,0 +1,207 @@
+{
+ "karsi_olgusal": {
+  "e_m|base": {
+   "cpi_h4": -0.444,
+   "cpi_h8": -0.721,
+   "cpi_h16": -1.046,
+   "y_cum8": -7.273,
+   "pi_peak": -0.39
+  },
+  "e_m|nonet": {
+   "cpi_h4": -0.422,
+   "cpi_h8": -0.681,
+   "cpi_h16": -1.014,
+   "y_cum8": -7.527,
+   "pi_peak": -0.376
+  },
+  "e_m|homog": {
+   "cpi_h4": -0.409,
+   "cpi_h8": -0.723,
+   "cpi_h16": -1.065,
+   "y_cum8": -6.004,
+   "pi_peak": -0.349
+  },
+  "e_m|nonet_homog": {
+   "cpi_h4": -0.408,
+   "cpi_h8": -0.723,
+   "cpi_h16": -1.067,
+   "y_cum8": -5.964,
+   "pi_peak": -0.348
+  },
+  "e_rstar|base": {
+   "cpi_h4": 0.186,
+   "cpi_h8": 0.249,
+   "cpi_h16": 0.319,
+   "y_cum8": 0.739,
+   "pi_peak": 0.217
+  },
+  "e_rstar|nonet": {
+   "cpi_h4": 0.179,
+   "cpi_h8": 0.238,
+   "cpi_h16": 0.31,
+   "y_cum8": 0.848,
+   "pi_peak": 0.214
+  },
+  "e_rstar|homog": {
+   "cpi_h4": 0.159,
+   "cpi_h8": 0.228,
+   "cpi_h16": 0.302,
+   "y_cum8": 0.528,
+   "pi_peak": 0.157
+  },
+  "e_rstar|nonet_homog": {
+   "cpi_h4": 0.159,
+   "cpi_h8": 0.227,
+   "cpi_h16": 0.302,
+   "y_cum8": 0.549,
+   "pi_peak": 0.156
+  },
+  "e_oil|base": {
+   "cpi_h4": 0.312,
+   "cpi_h8": 0.28,
+   "cpi_h16": 0.216,
+   "y_cum8": -2.562,
+   "pi_peak": 0.709
+  },
+  "e_oil|nonet": {
+   "cpi_h4": 0.299,
+   "cpi_h8": 0.266,
+   "cpi_h16": 0.223,
+   "y_cum8": -2.119,
+   "pi_peak": 0.704
+  },
+  "e_oil|homog": {
+   "cpi_h4": 0.217,
+   "cpi_h8": 0.223,
+   "cpi_h16": 0.173,
+   "y_cum8": -1.825,
+   "pi_peak": 0.266
+  },
+  "e_oil|nonet_homog": {
+   "cpi_h4": 0.214,
+   "cpi_h8": 0.221,
+   "cpi_h16": 0.181,
+   "y_cum8": -1.561,
+   "pi_peak": 0.264
+  }
+ },
+ "dogrulama": {
+  "e_m": {
+   "spearman": 0.56,
+   "p": 0.01,
+   "pearson": 0.57,
+   "ms_ort": -0.42,
+   "ssk_ort": -1.6
+  },
+  "e_oil": {
+   "spearman": 0.43,
+   "p": 0.058,
+   "pearson": 0.83,
+   "ms_ort": 0.38,
+   "ssk_ort": 0.36
+  }
+ },
+ "sektorel_top": {
+  "C10-12": {
+   "ad": "Gıda-içecek-tütün",
+   "cpi_h4": 0.0365,
+   "cpi_h4_agyok": 0.0385,
+   "dogrudan": 0.0287,
+   "ag_carpani": 1.2707,
+   "gsyh_cum8": -0.3056,
+   "tuketim_payi": 0.1308,
+   "theta": 0.605
+  },
+  "A": {
+   "ad": "Tarım",
+   "cpi_h4": 0.0297,
+   "cpi_h4_agyok": 0.0199,
+   "dogrudan": 0.0121,
+   "ag_carpani": 2.4576,
+   "gsyh_cum8": -0.2416,
+   "tuketim_payi": 0.0608,
+   "theta": 0.467
+  },
+  "D35": {
+   "ad": "Elektrik-gaz",
+   "cpi_h4": 0.0238,
+   "cpi_h4_agyok": 0.0145,
+   "dogrudan": 0.0173,
+   "ag_carpani": 1.374,
+   "gsyh_cum8": -0.2317,
+   "tuketim_payi": 0.0452,
+   "theta": 0.544
+  },
+  "C13-15": {
+   "ad": "Tekstil-giyim-deri",
+   "cpi_h4": 0.022,
+   "cpi_h4_agyok": 0.0196,
+   "dogrudan": 0.0156,
+   "ag_carpani": 1.4049,
+   "gsyh_cum8": -0.1688,
+   "tuketim_payi": 0.0599,
+   "theta": 0.468
+  },
+  "I": {
+   "ad": "Konaklama-yiyecek",
+   "cpi_h4": 0.0138,
+   "cpi_h4_agyok": 0.0163,
+   "dogrudan": 0.013,
+   "ag_carpani": 1.0637,
+   "gsyh_cum8": -0.1529,
+   "tuketim_payi": 0.1003,
+   "theta": 0.748
+  },
+  "G": {
+   "ad": "Ticaret",
+   "cpi_h4": 0.0125,
+   "cpi_h4_agyok": 0.0129,
+   "dogrudan": 0.0114,
+   "ag_carpani": 1.0995,
+   "gsyh_cum8": -0.211,
+   "tuketim_payi": 0.1491,
+   "theta": 0.82
+  },
+  "H": {
+   "ad": "Ulaştırma",
+   "cpi_h4": 0.0057,
+   "cpi_h4_agyok": 0.0061,
+   "dogrudan": 0.0057,
+   "ag_carpani": 0.9956,
+   "gsyh_cum8": -0.1145,
+   "tuketim_payi": 0.0929,
+   "theta": 0.844
+  },
+  "C19": {
+   "ad": "Rafine petrol",
+   "cpi_h4": 0.0056,
+   "cpi_h4_agyok": 0.0066,
+   "dogrudan": 0.0016,
+   "ag_carpani": 3.4966,
+   "gsyh_cum8": -0.0586,
+   "tuketim_payi": 0.0235,
+   "theta": 0.163
+  },
+  "C20": {
+   "ad": "Kimya",
+   "cpi_h4": 0.0041,
+   "cpi_h4_agyok": 0.0024,
+   "dogrudan": 0.0017,
+   "ag_carpani": 2.4213,
+   "gsyh_cum8": -0.0341,
+   "tuketim_payi": 0.0074,
+   "theta": 0.494
+  },
+  "L": {
+   "ad": "Gayrimenkul",
+   "cpi_h4": 0.0037,
+   "cpi_h4_agyok": 0.0042,
+   "dogrudan": 0.004,
+   "ag_carpani": 0.9129,
+   "gsyh_cum8": -0.0763,
+   "tuketim_payi": 0.101,
+   "theta": 0.875
+  }
+ },
+ "ag_payi_ortalama": 0.13
+}
