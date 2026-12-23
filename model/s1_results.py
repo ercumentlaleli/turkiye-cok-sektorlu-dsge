@@ -12,7 +12,7 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.edgec
     "grid.color": GRID, "grid.linewidth": 0.6})
 
 E = Estimator("2006Q1", "2019Q4")
-BURN = 10000
+BURN = 30000   # zincir başına 150.000 çekilişten atılan ısınma
 import glob
 chains_all = [np.load(f)[BURN:] for f in sorted(glob.glob("s1_chain*.npy"))]
 # v3 (yatırım + finansal hızlandırıcı) ile zincirler uyumludur (tüm R-hat < 1,03); tam posterior raporlanır.
@@ -29,7 +29,7 @@ for k, (nm, _, typ, pm, ps) in enumerate(E.priors):
                      p95=np.percentile(d, 95), rhat=R[k], onceki_model=old.post_mean.get(nm, np.nan)))
 tab = pd.DataFrame(rows).set_index("param"); tab.to_csv("s1_posterior_table.csv", float_format="%.3f")
 print(tab.round(3).to_string())
-np.save("s1_draws.npy", draws[::10])   # depoda inceltilmiş çekilişler
+np.save("s1_draws.npy", draws[::20])   # depoda inceltilmiş çekilişler
 theta_mean = draws.mean(0)
 
 GROUPS = [("Arz (verimlilik)", ["e_a"]), ("Yurt içi talep", ["e_d"]), ("Kur primi", ["e_prem", "e_rstar"]),

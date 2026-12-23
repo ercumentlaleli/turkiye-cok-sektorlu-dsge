@@ -163,11 +163,28 @@ def mp_irf(P, Q, p, H=9):
             "blts": -p.get("kb", 40.0) * z[:, IX["spr"]], "spread_a": 4 * (z[:, IX["spr"]] + p["zeta"] * z[:, IX["prem"]])}
 
 # ------------------------------------------------------------------ çözüm
+def cyclic_reduction(A0, A1, A2, tol=1e-12, maxit=40):
+    """A0·P² + A1·P + A2 = 0 için kararlı çözüm (Bini-Meini döngüsel indirgeme; karesel yakınsar). Zaman iterasyonuyla aynı P'yi verir.
+    Yakınsamaz veya artık büyükse None döner."""
+    n = len(A1); a, b, c, bh = A2, A1, A0, A1
+    try:
+        for _ in range(maxit):
+            X = np.linalg.solve(b, np.hstack([a, c])); Xa, Xc = X[:, :n], X[:, n:]
+            cXa = c @ Xa; bh = bh - cXa; b = b - a @ Xc - cXa; a = -a @ Xa; c = -c @ Xc
+            m = min(np.abs(a).max(), np.abs(c).max())
+            if not np.isfinite(m): return None
+            if m < tol: break
+        else: return None
+        P = -np.linalg.solve(bh, A2)
+    except np.linalg.LinAlgError: return None
+    return P if np.all(np.isfinite(P)) and np.max(np.abs(A0 @ P @ P + A1 @ P + A2)) < 1e-8 else None
+
 class Solver:
     def __init__(self): self.P = None
     def solve(self, p, tol=1e-10, maxit=3000):
         A0, A1, A2, B = build(p)
-        P = self.P if self.P is not None else np.zeros((N, N))
+        P = cyclic_reduction(A0, A1, A2)
+        if P is None: P = self.P if self.P is not None else np.zeros((N, N))   # yedek: zaman iterasyonu
         for it in range(maxit):
             try: Pn = -np.linalg.solve(A0 @ P + A1, A2)
             except np.linalg.LinAlgError: return None
@@ -293,7 +310,9 @@ class Estimator:
         if not np.isfinite(lp): return -np.inf
         ss = self.state_space(theta)
         if ss is None: return -np.inf
-        ll, _ = self.kalman(*ss)
+        T, R, Z = ss   # olabilirlik için kullanılmayan gecikmeler durum vektöründen atılır (sonuç aynı, daha hızlı)
+        k = np.r_[np.arange(N), N + np.where(np.any(Z[:, N:] != 0, axis=0))[0]]
+        ll, _ = self.kalman(T[np.ix_(k, k)], R[k], Z[:, k])
         if not np.isfinite(ll): return -np.inf
         return ll + lp + self.irf_penalty(*self._last)
 
@@ -308,6 +327,35 @@ class Estimator:
             if r2.fun < bv - 1e-3: best, bv = r2.x, r2.fun
             else: break
         return best, -bv
+
+    def find_mode_bfgs(self, x0, cov, maxiter=60, verbose=True):
+        """cov ile beyazlatılmış koordinatlarda BFGS (sayısal türev). Çok boyutlu dar tepelerde Nelder-Mead/Powell'dan güvenilirdir;
+        birden çok başlangıçtan çalıştırılıp en yükseği alınmalıdır."""
+        L = np.linalg.cholesky(cov); x0 = np.array(x0, float); n = len(x0); t0 = time.time()
+        f = lambda z: (lambda v: -v if np.isfinite(v) else 1e6)(self.logpost(x0 + L @ z))
+        def grad(z, h=1e-3):
+            return np.clip([(f(z + e) - f(z - e)) / (2 * h) for e in h * np.eye(n)], -1e4, 1e4)
+        z, v = np.zeros(n), f(np.zeros(n))
+        for r in range(6):
+            q = optimize.minimize(f, z, jac=grad, method="BFGS", options=dict(maxiter=maxiter, gtol=0.01)); d = v - q.fun
+            if d > 0: z, v = q.x, q.fun
+            if verbose: print(f"BFGS tur {r}: {-v:.3f} ({time.time()-t0:.0f}s)", flush=True)
+            if d < 0.01: break
+        return x0 + L @ z, -v
+
+    def pilot(self, x0, cov, ndraw, seed, log_every=2000):
+        """Uyarlamalı (Haario) Metropolis: yalnızca öneri kovaryansını öğrenmek içindir, çekilişler raporlanmaz."""
+        rng = np.random.default_rng(seed); n = len(x0); x = np.array(x0, float); lpx = self.logpost(x)
+        D = np.zeros((ndraw, n)); L = np.linalg.cholesky(cov); s = 2.38 / np.sqrt(n); acc = 0; t0 = time.time()
+        for i in range(ndraw):
+            y = x + s * L @ rng.standard_normal(n); lpy = self.logpost(y)
+            A = float(np.exp(min(0.0, lpy - lpx))) if np.isfinite(lpy) else 0.0
+            if rng.uniform() < A: x, lpx = y, lpy; acc += 1
+            D[i] = x; s *= np.exp((A - 0.25) * min(0.05, 10 / (i + 1) ** 0.6))
+            if i >= 4000 and i % 2000 == 0:
+                w = min(0.9, i / 16000); L = np.linalg.cholesky(w * np.cov(D[i // 2:i].T) + (1 - w) * cov)
+            if (i + 1) % log_every == 0: print(f"pilot{seed} {i+1} acc={acc/(i+1):.3f} ölçek={s:.3f} lp={lpx:.1f} t={time.time()-t0:.0f}s", flush=True)
+        return D
 
     def hessian_cov(self, x, rel=1e-3):
         f = self.logpost; k = len(x); h = np.maximum(np.abs(x) * rel, 1e-4); Hm = np.zeros((k, k))
