@@ -1,4 +1,5 @@
 """Rejim değişkenli model sonuçları: posterior tablo, rejim olasılıkları, rejime göre etki-tepkiler."""
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import glob, json
 import numpy as np, pandas as pd, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt

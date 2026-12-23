@@ -28,8 +28,9 @@ import scipy.linalg as la
 #  kb: banka sermayesi, csp: kalıcı kredi arzı (standart) şoku süreci, mpp: makroihtiyati araç,
 #  co/cr: Ricardocu / elden ağza hanehalkı tüketimi, g: kamu tüketimi, tax: vergi geliri, bg: kamu borcu/GSYH, adm: yönetilen fiyat/dolaylı vergi,
 #  fxi: TCMB net döviz satışı (GSYH %), res: net rezerv stoku (GSYH %), dol: hanehalkı döviz mevduatı payı,
+#  prx: müdahale, rezerv ve dolarizasyonun UIP primine toplam etkisi, pw: yönetilen fiyat/dolaylı vergi kaması (düzey; pw = pw(-1) + adm),
 #  pbar: algılanan uzun dönem enflasyon (öğrenme), piW: nominal ücret enflasyonu, mw: asgari ücret şoku süreci
-V6_VARS = ["kb", "csp", "mpp", "co", "cr", "g", "tax", "bg", "adm", "fxi", "res", "dol", "pbar", "piW", "mw"]
+V6_VARS = ["kb", "csp", "mpp", "co", "cr", "g", "tax", "bg", "adm", "fxi", "res", "dol", "pbar", "piW", "mw", "prx", "pw"]
 V6_SHOCKS = ["e_kb", "e_csp", "e_mpp", "e_g", "e_adm", "e_fxi", "e_dol", "e_pb", "e_mw"]
 
 VARS = ["y", "c", "piH", "piF", "pi", "i", "q", "s", "psi", "de", "mc", "w",
@@ -106,6 +107,7 @@ BASE = dict(
     rho_mp=0.7, phi_mc=0.05, sd_mpp=0.05,
     # (3) maliye: kamu tüketimi (gy), elden ağza hanehalkları (lam_r), vergi kuralı, kamu borcu, yönetilen fiyat/dolaylı vergi şoku
     gy=0.15, ty=0.15, by=1.4, lam_r=0.3, rho_g=0.8, phi_gb=0.02, rho_tx=0.8, phi_tb=0.3, rho_adm=0.2, sd_g=1.0, sd_adm=0.3,
+    kap_adm=0.01, # yönetilen fiyat kamasının uzun dönemde erimesi (kalibre; 0 = kalıcı kama, birim kök verir)
     # (4) kur müdahalesi ve dolarizasyon: kap_fx: sterilize döviz satışının risk primini düşürme etkisi; chi_res: rezerv stokunun
     #   risk primine etkisi; chi_dol: hanehalkı döviz talebinin (dolarizasyon artışı) kura baskısı
     kap_fx=0.3, chi_res=0.01, chi_dol=0.05, rho_fx=0.5, phi_fq=0.1, rho_res=0.98, rho_dol=0.8, psi_dp=0.5, psi_dq=0.0,
@@ -132,8 +134,7 @@ def v6_terms(p):
     gy = p.get("gy", 0.0) if p.get("v6_fis", 0) else 0.0
     return dict(
         om=om,   # beklenen enflasyonda rasyonel pay: E~ x(+1) = om*E x(+1) + (1-om)*pbar
-        uip={("fxi", 0): p.get("kap_fx", 0.0) * fx, ("res", 0): p.get("chi_res", 0.0) * fx,
-             ("dol", 0): -p.get("chi_dol", 0.0) * fx, ("dol", -1): p.get("chi_dol", 0.0) * fx},
+        uip={("prx", 0): -1.0 * bool(fx)},   # q = ... + prx (prx tanımı: v6_equations)
         gy=gy,
         spr={("kb", 0): 1.0, ("bl", 0): -1.0},   # (1-rho_spr)*kap_b ile çarpılır
         kap_b=p.get("kap_b", 0.0) if p.get("v6_bank", 0) else 0.0,
@@ -148,7 +149,7 @@ def nkpc_expect(T, var, beta, om):
 
 
 def v6_equations(eq, p, cy):
-    """v6 bloklarının yeni denklemleri (15 denklem: V6_VARS). Kapalı bloklarda değişkenler sıfıra sabitlenir."""
+    """v6 bloklarının yeni denklemleri (17 denklem: V6_VARS). Kapalı bloklarda değişkenler sıfıra sabitlenir."""
     b = p["beta"]
     # (1) banka sermayesi ve kalıcı kredi arzı şoku
     if p.get("v6_bank", 0):
@@ -175,10 +176,13 @@ def v6_equations(eq, p, cy):
         eq({("tax", 0): 1, ("y", 0): -1, ("tax", -1): -rt, ("y", -1): rt, ("bg", -1): -(1 - rt) * p["phi_tb"]})
         eq({("bg", 0): 1, ("bg", -1): -1 / b, ("i", -1): -by, ("pi", 0): by, ("y", 0): by + gy - ty, ("y", -1): -by,
             ("g", 0): -gy, ("tax", 0): ty})                                            # borç/GSYH birikimi
-        eq({("adm", 0): 1, ("adm", -1): -p["rho_adm"]}, {"e_adm": -1})
+        # yönetilen fiyat / dolaylı vergi: TÜFE'yi yerli-ithal mal sepetinden ayıran kama (pw). Enflasyon katkısı adm = pw - pw(-1);
+        # böylece de = dq + pi özdeşliği tam sağlanır. kap_adm > 0 kamanın çok yavaş erimesini sağlar (durağanlık).
+        eq({("adm", 0): 1, ("adm", -1): -p["rho_adm"], ("pw", -1): p.get("kap_adm", 0.01)}, {"e_adm": -1})
+        eq({("pw", 0): 1, ("pw", -1): -1, ("adm", 0): -1})
     else:
         eq({("c", 0): 1, ("co", 0): -1}); eq({("cr", 0): 1}); eq({("g", 0): 1}); eq({("tax", 0): 1}); eq({("bg", 0): 1})
-        eq({("adm", 0): 1})
+        eq({("adm", 0): 1}); eq({("pw", 0): 1})
     # (4) kur müdahalesi, rezervler, dolarizasyon
     if p.get("v6_fx", 0):
         rf = p["rho_fx"]
@@ -186,8 +190,9 @@ def v6_equations(eq, p, cy):
         eq({("res", 0): 1, ("res", -1): -p["rho_res"], ("fxi", 0): 1})
         rd = p["rho_dol"]
         eq({("dol", 0): 1, ("dol", -1): -rd, ("pi", 1): -(1 - rd) * p["psi_dp"], ("de", 0): -(1 - rd) * p["psi_dq"]}, {"e_dol": -1})
+        eq({("prx", 0): 1, ("fxi", 0): p["kap_fx"], ("res", 0): p["chi_res"], ("dol", 0): -p["chi_dol"], ("dol", -1): p["chi_dol"]})
     else:
-        eq({("fxi", 0): 1}); eq({("res", 0): 1}); eq({("dol", 0): 1})
+        eq({("fxi", 0): 1}); eq({("res", 0): 1}); eq({("dol", 0): 1}); eq({("prx", 0): 1})
     # (5) algılanan uzun dönem enflasyon (sabit kazançlı öğrenme + güvenilirlik şoku)
     if p.get("v6_exp", 0):
         gc = p["g_c"]
@@ -249,6 +254,7 @@ def build(p):
     #    katma değer maliyeti = (1-kap)*(yerli mal cinsinden ücret) + kap*(sermaye kirası) - verimlilik
     gm, kp = p["gam_m"], p["kap"]
     eq({("mc", 0): 1, ("w", 0): -(1 - gm) * (1 - kp), ("rk", 0): -(1 - gm) * kp, ("s", 0): -((1 - gm) * (1 - kp) * al + gm),
+        ("pw", 0): -(1 - gm) * (1 - kp),   # yerli mal cinsinden ücret = w + alpha*s + pw
         ("a", 0): (1 - gm), ("psi", 0): -gm, ("oil", 0): -p["kap_oil"]})
     # 3 Yerli NKPC (endeksli)
     eq(nkpc_expect({("piH", 0): 1 + b * p["dH"], ("piH", -1): -p["dH"], ("mc", 0): -lamH,
@@ -261,7 +267,7 @@ def build(p):
     # 6 Dış ticaret haddi
     eq({("s", 0): 1, ("s", -1): -1, ("piF", 0): -1, ("piH", 0): 1})
     # 7 Reel kur tanımı
-    eq({("q", 0): 1, ("psi", 0): -1, ("s", 0): -(1 - al)})
+    eq({("q", 0): 1, ("psi", 0): -1, ("s", 0): -(1 - al), ("pw", 0): 1})   # v6: TÜFE yönetilen fiyat kamasını (pw) içerir
     # 8 Tek fiyat yasası sapması
     eq({("psi", 0): 1, ("psi", -1): -1, ("de", 0): -1, ("piF", 0): 1})
     # (Nominal kur: de = dq + pi, 6-8 numaralı denklemlerden türetilir; ayrıca yazılmaz)
@@ -273,10 +279,11 @@ def build(p):
     for k_, v_ in V6["uip"].items(): T[k_] = T.get(k_, 0.0) + v_   # v6: döviz müdahalesi, rezervler, dolarizasyon
     eq(T)
     # 11 Mal piyasası dengesi
-    #    yurt içi talep = cy*c + iy*inv
+    #    yurt içi talep = cy*c + iy*inv + gy*g;  y = (1-alpha)*yurt içi talep + alpha*(ihracat ve göreli fiyat etkileri)
+    #    (Justiniano-Preston 2010; y'nin katsayısı 1'dir: yurt içi talebin alpha kadarı ithalata sızar)
     iy, cy, vpi = shares(p)
     gy = V6["gy"]
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy,
+    eq({("y", 0): 1, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy,
         ("tt", 0): -al * et, ("ystar", 0): -al})
     # ticarete yön veren göreli fiyat (v4): tt = rho_tt*tt(-1) + (1-rho_tt)*[(2-alpha)*s + psi]
     rt = p.get("rho_tt", 0.0)
@@ -296,19 +303,19 @@ def build(p):
     dk, Sk, z = p["delk"], p["Sk"], p["zeta"]
     # üretim (katma değer): y = a + kap*k(-1) + (1-kap)*l
     eq({("y", 0): 1, ("a", 0): -1, ("k", -1): -kp, ("l", 0): -(1 - kp)})
-    # faktör talebi (maliyet minimizasyonu): rk = w + alpha*s + l - k(-1)   (yerli mal cinsinden kira)
-    eq({("rk", 0): 1, ("w", 0): -1, ("s", 0): -al, ("l", 0): -1, ("k", -1): 1})
+    # faktör talebi (maliyet minimizasyonu): rk = w + alpha*s + pw + l - k(-1)   (yerli mal cinsinden kira)
+    eq({("rk", 0): 1, ("w", 0): -1, ("s", 0): -al, ("pw", 0): -1, ("l", 0): -1, ("k", -1): 1})
     # sermaye birikimi (mu: yatırım etkinliği şoku)
     eq({("k", 0): 1, ("k", -1): -(1 - dk), ("inv", 0): -dk, ("mu", 0): -dk * (1 + b) * Sk})
-    # yatırım Euler denklemi (Tobin q; yatırım malının TÜFE'ye göre göreli fiyatı = (aI - alpha)*s)
+    # yatırım Euler denklemi (Tobin q; yatırım malının TÜFE'ye göre göreli fiyatı = (aI - alpha)*s - pw)
     if p.get("lag_inv", 0):
         # v4: yatırım bir çeyrek önceden planlanır. xinv_t = inv_{t+1}; Euler denklemi t+1 için t bilgisiyle yazılır.
         eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
-            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
+            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("pw", 1): -1 / ((1 + b) * Sk), ("mu", 1): -1})
         eq({("invu", 0): 1, ("xinv", -1): -1})
     else:
         eq({("invu", 0): 1, ("invu", -1): -1 / (1 + b), ("invu", 1): -b / (1 + b),
-            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("pw", 0): -1 / ((1 + b) * Sk), ("mu", 0): -1})
         eq({("xinv", 0): 1, ("invu", 1): -1})
 
     # v5: kredi kısıtlı yatırım. Toplam yatırım = (1-om_c)*kısıtsız (Tobin q) + om_c*kısıtlı; kısıtlı firmaların yatırımı bir
@@ -320,8 +327,8 @@ def build(p):
     tn = p.get("th_n", 0.0)   # limitte net servetin ağırlığı (kalan: teminat değeri qk + k)
     eq({("lc", 0): 1, ("lc", -1): -rL, ("qk", 0): -(1 - rL) * (1 - tn), ("k", 0): -(1 - rL) * (1 - tn), ("n", 0): -(1 - rL) * tn,
         ("spr", 0): (1 - rL) * p.get("kc", 0.0)})
-    # sermayenin gerçekleşen reel getirisi (TÜFE cinsinden): rke = varpi*(rk - alpha*s) + (1-varpi)*qk - qk(-1)
-    eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * al, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
+    # sermayenin gerçekleşen reel getirisi (TÜFE cinsinden): rke = varpi*(rk - alpha*s - pw) + (1-varpi)*qk - qk(-1)
+    eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * al, ("pw", 0): vpi, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     # beklenen getiri = reel borçlanma faizi (politika faizi + ülke primi geçişi) + dış finansman primi
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
     # dış finansman primi kaldıraca ve beklenen faaliyete bağlı, gecikmeli ayarlanır (v4):
@@ -339,6 +346,8 @@ def build(p):
     fx = p.get("phi_fx", 0.0)
     eq({("n", 0): 1, ("rke", 0): -ge * KN, ("i", -1): ge * (KN - 1) * (1 - fx), ("pi", 0): -ge * (KN - 1) * (1 - fx),
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
+        ("prx", -1): ge * (KN - 1) * fx,   # v6 kur primi terimleri (müdahale, rezerv, dolarizasyon) döviz borcunun maliyetine de girer
+       
         ("q", 0): ge * (KN - 1) * fx, ("q", -1): -ge * (KN - 1) * fx,
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
     # kredi stoku (v4): hedef borç b* = KN/(KN-1)*(qk+k) - n/(KN-1); stok lam_b hızıyla ayarlanır

@@ -1,6 +1,7 @@
 """Dönemsel karşılaştırma: 2023Ç3–2026Ç2 (ortodoks para politikası dönemi, 12 gözlem).
 Politika kuralı, fiyat katılıkları/endeksleme ve şok varyansları yeniden tahmin edilir;
 diğer yapısal parametreler 2006–2019 posterior ortalamasında sabit tutulur. Önseller 1. dönemle aynı."""
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import sys, json, numpy as np, pandas as pd
 from dsge_est import *
 s1 = pd.read_csv("s1_posterior_table.csv", index_col=0)

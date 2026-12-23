@@ -1,4 +1,5 @@
 """Rejim değişkenli model (msdsge.py) tahmini: python step_ms.py mode | chain <tohum> <çekiliş>"""
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import sys, json, time
 import numpy as np
 from scipy import optimize

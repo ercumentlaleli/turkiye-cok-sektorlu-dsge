@@ -1,3 +1,4 @@
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 from pathlib import Path
 MODEL_DIR = Path(__file__).resolve().parent  # model/ klasörü
 import numpy as np, json, pandas as pd, matplotlib

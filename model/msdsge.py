@@ -52,6 +52,16 @@ def solve_ms(plist, Pi, tol=1e-9, maxit=4000, P0=None):
     if max(np.max(np.abs(np.linalg.eigvals(o[0]))) for o in out) > 1.5: return None   # patlayan çözüm
     return out
 
+def expected_inflation(P, Pi, h=4):
+    """Her rejim s için E[Σ_{j=1..h} π_{t+j} | z_t, s_t=s] satırı; gelecekteki rejim geçişlerini hesaba katar:
+    m_0 = e_π,  m_j(s) = Σ_r Pi[s,r]·m_{j-1}(r)·P_r."""
+    m = [np.eye(N)[IX["pi"]] for _ in range(S)]; tot = [np.zeros(N) for _ in range(S)]
+    for _ in range(h):
+        mP = [m[r] @ P[r] for r in range(S)]
+        m = [sum(Pi[s, r] * mP[r] for r in range(S)) for s in range(S)]
+        tot = [tot[s] + m[s] for s in range(S)]
+    return tot
+
 def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
     """Ts, Rs, Zs, cs: rejime göre durum geçiş/şok/gözlem matrisleri ve gözlem sabitleri. Döner: log-olabilirlik, düzleştirilmemiş rejim olasılıkları."""
     n = Ts[0].shape[0]; T_ = len(Y)
@@ -152,7 +162,8 @@ class MSEstimator:
         if sol is None: return None
         self.P0 = [s_[0] for s_ in sol]
         Ts, Rs, Zs, cs = [], [], [], []
-        Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs) for s in range(S)]
+        epi = expected_inflation([x[0] for x in sol], Pi)   # anket beklentisi çözümle aynı rejim geçişlerini kullanır
+        Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs, epi4=epi[s]) for s in range(S)]
         # durum vektörü [z_t; z_{t-1}(L)]: gözlem denklemlerinde gecikmesi kullanılan değişkenler (L) dışındaki gecikmeler atılır
         L = np.where(np.any(np.abs(np.vstack([z[:, N:] for z in Zf])) > 0, axis=0))[0]; nL = len(L)
         for s, (a, b) in enumerate(STATES):

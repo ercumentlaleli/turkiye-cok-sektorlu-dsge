@@ -27,7 +27,8 @@ en_tot = L.T @ np.where(np.isin(np.arange(n), E_ROWS), 0, en_imp_dir)  # ithal e
 en_tot = L.T @ en_imp_dir
 lab_tot = L.T @ lab
 # Ağ merkeziliği (Acemoglu vd. 2012 'etki vektörü') ve yukarı akışlılık (Antràs vd. 2012)
-fd = F[:, :-1].sum(1) - F[:, 5] if F.shape[1] > 6 else F.sum(1)   # toplam nihai talep (stok ve toplamlar hariç kaba)
+# F sütunları: 0 HH, 1 KAR, 2 devlet, 3 nihai tüketim (0+1+2), 4 GSSO, 5 stok, 6 toplam sermaye oluşumu (4+5), 7 ihracat
+fd = F[:, [0, 1, 2, 4, 7]].sum(1)            # nihai talep (ara toplamlar ve stok değişimi hariç)
 dom_share = np.clip(fd, 0, None) / np.clip(fd, 0, None).sum()
 influence = L @ dom_share                    # satıcı tarafı etki (çıktı ağırlıklı)
 upstream = np.linalg.inv(np.eye(n) - (Zd / xs[:, None])) @ np.ones(n)   # Antràs: (I-Δ)^{-1} 1, Δ_ij = Zd_ij / x_i

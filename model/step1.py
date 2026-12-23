@@ -1,3 +1,4 @@
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import sys, json, numpy as np
 from dsge_est import *
 E = Estimator("2006Q1", "2019Q4")

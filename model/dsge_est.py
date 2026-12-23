@@ -23,7 +23,7 @@ OBS = [  # (ad, tür, model değişkeni)
     ("dy", "diff", "y"), ("dc", "diff", "c"), ("pi", "level", "pi"), ("i", "level", "i"),
     ("dq", "diff", "q"), ("doil", "diff", "oil"), ("ystar", "level", "ystar"),
     ("dinv", "diff", "inv"), ("spread", "spread", None),   # spread = spr + zeta*prem (firma kredi faizi - politika faizi)
-    ("dcred", "credit", None),   # finans dışı özel sektör kredisi/GSYH büyümesi = Δ(b - y), b = girişimci borcu (BIS)
+    ("dcred", "credit", None),   # finans dışı özel sektör kredisi/GSYH büyümesi = Δ(b - y + alpha*s + pw), b = girişimci borcu (BIS)
     ("exp4", "expect", None),    # 12 ay sonrası TÜFE beklentisi (PKA, 2013 sonrası) = E_t Σ_{j=1..4} π_{t+j}
     ("dprod", "prod", None),     # sanayi, çalışılan saat başına üretim büyümesi (TÜİK, 2009 sonrası) = Δ(y - l)
     ("blts", "blts", None),      # v4: işletme kredisi standartları (TCMB Banka Kredileri Eğilim Anketi, net %) = -kb*spr
@@ -184,25 +184,29 @@ class Solver:
         return P, Q
 
 # ------------------------------------------------------------------ gözlem denklemleri
-def obs_matrix(P, p, obs=None):
-    """Gözlenenleri durum vektörüne [z_t, z_{t-1}] bağlayan Z matrisi."""
+def obs_matrix(P, p, obs=None, epi4=None):
+    """Gözlenenleri durum vektörüne [z_t, z_{t-1}] bağlayan Z matrisi.
+    epi4: E_t Σ_{j=1..4} π_{t+j} satırı (rejim değişkenli modelde geçiş olasılıklarıyla hesaplanır); None ise P'nin kuvvetlerinden."""
     obs = OBS if obs is None else obs
     Z = np.zeros((len(obs), 2 * N))
-    Pj = np.eye(N); Psum = np.zeros((N, N))
-    for _ in range(4): Pj = P @ Pj; Psum += Pj
+    if epi4 is None:
+        r = np.eye(N)[IX["pi"]]; epi4 = np.zeros(N)
+        for _ in range(4): r = r @ P; epi4 += r
     om = M.v6_terms(p)["om"]
     for k, (_, kind, v) in enumerate(obs):
         if kind == "spread":
             Z[k, IX["spr"]] = 1; Z[k, IX["prem"]] = p["zeta"]
-        elif kind == "credit":   # v4: kredi stoku bl (yavaş ayarlanan); gözlenen = Δ(bl - y)
+        elif kind == "credit":   # v4: kredi stoku bl (yavaş ayarlanan); gözlenen = Δ(bl - y + alpha*s + pw)
+            # (bl TÜFE ile, y yerli mal fiyatıyla reelleştirilmiştir; nominal oran için göreli fiyat P/P_H eklenir)
             for off, sg in ((0, 1), (N, -1)):
                 Z[k, off + IX["bl"]] += sg; Z[k, off + IX["y"]] -= sg
+                Z[k, off + IX["s"]] += sg * p["alpha"]; Z[k, off + IX["pw"]] += sg
         elif kind == "blts":     # kredi standartları (net %, eksi = sıkılaşma) = -kb * dış finansman primi
             Z[k, IX["spr"]] = -p["kb"]
         elif kind == "prod":     # işgücü verimliliği büyümesi: Δ(y - l)
             Z[k, IX["y"]] += 1; Z[k, IX["l"]] -= 1; Z[k, N + IX["y"]] -= 1; Z[k, N + IX["l"]] += 1
         elif kind == "expect":   # anket: om*E_t Σ_{j=1..4} π_{t+j} + (1-om)*4*pbar_t  (v6 melez beklenti; om=1 iken rasyonel)
-            Z[k, :N] = om * Psum[IX["pi"]]; Z[k, IX["pbar"]] += 4 * (1 - om)
+            Z[k, :N] = om * epi4; Z[k, IX["pbar"]] += 4 * (1 - om)
         elif kind == "bankcap":  # v6: Δ(kb - bl)
             Z[k, IX["kb"]] += 1; Z[k, IX["bl"]] -= 1; Z[k, N + IX["kb"]] -= 1; Z[k, N + IX["bl"]] += 1
         elif kind == "res":      # v6: Δres

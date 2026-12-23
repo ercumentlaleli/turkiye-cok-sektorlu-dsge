@@ -34,5 +34,8 @@ if __name__ == "__main__":
     df = pd.DataFrame({k: get(c, a) for k, (c, a) in SERIES.items()})
     df.index.name = "date"
     df["nfa_cb"] = df.pop("cb_fa") - df.pop("cb_fl")
+    if (D / "v6.csv").exists():   # bu betiğin indirmediği sütunlar (ör. rr_blocked) korunur
+        old = pd.read_csv(D / "v6.csv", index_col=0)
+        for c in old.columns.difference(df.columns): df[c] = old[c]
     df.sort_index().to_csv(D / "v6.csv")
     print(df.sort_index().dropna(how="all").tail(3).T)

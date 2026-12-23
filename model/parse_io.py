@@ -14,7 +14,7 @@ x = num(T, 84, 85, 3, 67).ravel()  # üretim
 imp = num(T, 85, 86, 3, 67).ravel()
 va = num(T, 83, 84, 3, 67).ravel(); comp = num(T, 76, 77, 3, 67).ravel()
 supply = num(T, 86, 87, 3, 67).ravel()
-totuse = F[:, -1]
+totuse = num(T, 9, 73, 76, 77).ravel()   # toplam kullanım (F'nin son sütunu ihracattır)
 print("ürün sayısı", len(codes), "çıktı toplamı", x.sum()/1e9, "milyar? birim")
 print("arz=kullanım kontrolü maks fark %:", np.nanmax(np.abs(supply - totuse) / np.maximum(supply, 1)) * 100)
 print("sütun dengesi: ara+vergi+KD ≈ üretim, maks fark %:",

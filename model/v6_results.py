@@ -74,7 +74,7 @@ if __name__ == "__main__":
             if s == "e_m": z = z * 0.25 / z[0, IX["i"]]   # faiz etki anında yıllık +1 puan
             ax[j].plot(hh, sc * z[:, IX[v]], color=col, lw=1.8, label=lab)
             cf[f"{s}|{v}|{key}"] = {"h0": round(float(sc * z[0, IX[v]]), 3), "h4": round(float(sc * z[4, IX[v]]), 3),
-                "h8": round(float(sc * z[8, IX[v]]), 3), "kum8": round(float(sc * z[:9, IX[v]].sum()), 3), "kum20": round(float(sc * z[:, IX[v]].sum()), 3)}
+                "h8": round(float(sc * z[8, IX[v]]), 3), "kum8": round(float(sc * z[:8, IX[v]].sum()), 3), "kum20": round(float(sc * z[:, IX[v]].sum()), 3)}
         ax[j].axhline(0, color=MUTED, lw=0.7); ax[j].set_title(ttl, loc="left", fontsize=9.5); ax[j].set_xlabel("Çeyrek")
     ax[0].legend(frameon=False, fontsize=8.5)
     fig.suptitle("Güvenilirliğin rolü: melez beklentiler ile tam güvenilirlik karşılaştırması (posterior ortalama)", x=0.01, ha="left", fontweight="bold")

@@ -16,9 +16,9 @@ st.markdown("""
 | 4. LP-IV sağlaması | Yerel projeksiyon, Romer-Romer tipi araç | Aynı sektörel veri | Tutarlılık istatistikleri |
 | 5. Çok sektörlü ağlı model | 32 sektörlü genel denge, tahmin edilen sektörel Calvo parametreleri | TÜİK 2023 girdi-çıktı tabloları | Karşı-olgusal deneyler, şok gezgini |
 
-**Denklem sayıları (model v6):** genişletilmiş toplulaştırılmış DSGE 53 denklem (v5'in 38 denklemi + banka sermayesi, kredi arzı,
-makroihtiyati araç, maliye, döviz müdahalesi/dolarizasyon, beklenti ve ücret bloklarının 15 denklemi; 19 yapısal şok); çok sektörlü
-model 181 denklem (53 makro + 32 sektör × 4). Her iki modelde de denklem sayısı değişken sayısına eşittir ve tekillik koşulu sağlanır.
+**Denklem sayıları (model v6):** genişletilmiş toplulaştırılmış DSGE 55 denklem (v5'in 38 denklemi + banka sermayesi, kredi arzı,
+makroihtiyati araç, maliye, döviz müdahalesi/dolarizasyon, beklenti ve ücret bloklarının 17 denklemi; 19 yapısal şok); çok sektörlü
+model 183 denklem (55 makro + 32 sektör × 4). Her iki modelde de denklem sayısı değişken sayısına eşittir ve tekillik koşulu sağlanır.
 
 **Modelde yer alan başlıca kanallar:** faiz–talep, risk primi–kredi faizi, eksik kur geçişkenliği, ithal ara girdi ve enerji maliyeti,
 yatırım ve sermaye birikimi (yatırım düzenleme maliyeti, Tobin q, yatırım malının yüksek ithal içeriği), finansal hızlandırıcı

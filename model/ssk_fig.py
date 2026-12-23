@@ -1,3 +1,4 @@
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import numpy as np, matplotlib, json
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
 SURF, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9"

@@ -6,6 +6,19 @@ tablolarına dayalı 32 sektörlü bir ağ modeline genişletilmiştir (Bouakez-
 
 Depoda tüm kod, veri, sonuçlar, teknik not (Word) ve etkileşimli bir Streamlit arayüzü bulunur.
 
+> **Uyarı: sonuçlar düzeltme öncesi denklemlere aittir.** Kodda aşağıdaki hatalar düzeltilmiş, ancak model henüz yeniden tahmin
+> edilmemiştir. Bu dosyadaki sayılar, `model/` altındaki posterior tabloları, grafikler, `explorer_data.json` ve teknik not eski
+> denklemlerle üretilmiştir. Canlı senaryo sayfası düzeltilmiş denklemleri eski posterior ortalamalarıyla çözer; bu nedenle şok
+> gezgininden farklı sonuç verir. Kamu çarpanı, GSYH tepkileri, fedakârlık oranı ve yönetilen fiyat sonuçları yeniden tahminden önce kullanılmamalıdır.
+
+## Denklem düzeltmeleri (yeniden tahmin bekliyor)
+
+- **Mal piyasası dengesi:** y'nin katsayısı (1−α) yerine 1'dir: y = (1−α)·(cy·c + iy·inv + gy·g) + α·η·tt + α·y*. Yurt içi talebin α kadarı ithalata sızar (teknik not denklem 2). Yalnızca `tr_dsge3.py` ve `ms_model.py` düzeltilmiştir; arşiv niteliğindeki `tr_dsge.py` ve `tr_dsge2.py` aynı hatayı taşır.
+- **Yönetilen fiyat / dolaylı vergi:** TÜFE ile yerli-ithal mal sepeti arasındaki düzey farkı yeni `pw` değişkeniyle izlenir (pw = pw(−1) + adm) ve reel kur, marjinal maliyet, sermaye kirası, sermaye getirisi ve yatırım malı göreli fiyatına girer. Kama çok yavaş erir (`kap_adm` = 0,01, kalibre).
+- **Döviz borcu maliyeti:** Müdahale, rezerv ve dolarizasyonun kur primine etkisi (`prx`) firmaların döviz borcu maliyetine de girer.
+- **Çok sektörlü model:** Verimlilik şoku sektörün katma değer payıyla çarpılır; kamu tüketimi (`g`) sektörlere girdi-çıktı tablosundaki devlet tüketimi paylarıyla dağılır.
+- **Gözlem denklemleri:** Kredi/GSYH'ye göreli fiyat terimi (α·s + pw) eklenmiştir. Rejim değişkenli modelde anket beklentisi rejim geçiş olasılıklarıyla hesaplanır.
+
 ## Streamlit arayüzü
 
 ```bash
@@ -16,7 +29,7 @@ streamlit run streamlit_app.py
 | Sayfa | İçerik |
 |---|---|
 | Şok gezgini | 8 makro ve 32 sektörel şokun sektörel fiyat/üretim ve makro tepkileri. Ağsız modelle karşılaştırma ve CSV indirme içerir. |
-| Senaryo analizi | Para politikası kuralı (φπ, ρᵢ, φe, φΔy), girdi-çıktı ağı ve sektörel fiyat katılıkları değiştirilerek 181 denklemli model canlı çözülür. Sonuç temel senaryoyla karşılaştırılır. |
+| Senaryo analizi | Para politikası kuralı (φπ, ρᵢ, φe, φΔy), girdi-çıktı ağı ve sektörel fiyat katılıkları değiştirilerek 183 denklemli model canlı çözülür. Sonuç temel senaryoyla karşılaştırılır. |
 | Model sonuçları | Kalibrasyon, Bayesçi tahmin, dönem karşılaştırması, SSK, LP-IV ve çok sektörlü model grafik ve tabloları |
 | Metodoloji | Özet ve teknik notların indirilmesi |
 
@@ -28,7 +41,7 @@ app_utils.py              Ortak grafik ve veri fonksiyonları
 pages/                    Uygulama sayfaları
 model/
   tr_dsge.py, tr_dsge2.py Toplulaştırılmış DSGE'nin önceki sürümleri (v1 kalibre, v2: 23 denklem, 8 şok)
-  tr_dsge3.py             Tahmin edilen model (v6: v5'e banka sermayesi/kredi arzı, makroihtiyati araç, maliye, döviz müdahalesi/dolarizasyon, melez beklenti ve nominal ücret blokları eklenmiştir; bloklar anahtarlıdır, tümü kapalıyken model v5'tir; 53 denklem, 19 şok)
+  tr_dsge3.py             Tahmin edilen model (v6: v5'e banka sermayesi/kredi arzı, makroihtiyati araç, maliye, döviz müdahalesi/dolarizasyon, melez beklenti ve nominal ücret blokları eklenmiştir; bloklar anahtarlıdır, tümü kapalıyken model v5'tir (mal piyasası düzeltmesi hariç); 55 denklem, 19 şok)
   dsge_est.py             Kalman filtresi, düzleştirici, posterior mod, RWMH, R-hat
   step1.py / s1_results.py  Genişletilmiş model tahmini (18 gözlenen, LP-IV etki-tepki hedefli) ve sonuçları
   v6_results.py           v6 bloklarının şoklarına etki-tepkiler ve güvenilirlik karşı-olgusalı
@@ -39,7 +52,7 @@ model/
   lpiv.py, compare.py     LP-IV sağlaması ve ağ testi
   parse_io.py, io_agg.py, network.py  TÜİK girdi-çıktı tablosu işleme (64 → 32 sektör), Leontief ölçüleri
   calvo_est.py            Sektörel Calvo parametresi tahmini
-  ms_model.py             32 sektörlü ağlı model (181 denklem)
+  ms_model.py             32 sektörlü ağlı model (183 denklem)
   ms_experiments.py       Karşı-olgusal deneyler ve gezgin verisi (explorer_data.json)
   msdsge.py, step_ms.py, ms_results.py  Markov rejim değişkenli DSGE (2006–2026; Farmer-Waggoner-Zha çözümü, Kim filtresi)
   data/                   EVDS ve dış veriler (financial.csv: reel yatırım ve ticari kredi faizi), data/io/ altında TÜİK girdi-çıktı tabloları
@@ -48,7 +61,7 @@ docs/                     Teknik not (71 sayfa) ve şok tanımlaması eki (Word)
 
 ## Yeniden üretim sırası
 
-Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne göredir.
+Komutlar depo kökünden çalıştırılır; betikler çalışma klasörünü `model/` olarak ayarlar, dosya bağımsız değişkenleri bu klasöre göredir.
 
 0. `python model/lp_bank.py`: kredi ve banka değişkenlerinin LP-IV tepkileri (`lp_bank.json`, tahminde LP-IV hedefi olarak kullanılır).
 1. `python model/step1.py mode post` (önceki posteriordan başlatılan mod; ana mod olarak `s1_mode.json`'a kopyalanır), ardından dört zincir için `python model/step1.py chain <1-4> 68000` (kesinti olursa `python model/step1.py cont <tohum> <toplam>` ile sürdürülür) ve `python model/s1_results.py`: tahmin ve sonuçlar. Bu adım uzun sürer, MCMC zincirleri `.gitignore`'dadır. Depoda inceltilmiş posterior çekilişler (`s1_draws.npy`) bulunur. `python model/lp_fit.py` model ve LP-IV tepkilerini karşılaştırır; `python model/v6_results.py` v6 bloklarının şoklarını ve güvenilirlik karşı-olgusalını üretir. v6 ek verileri `python model/fetch_v6.py` ile indirilir (`EVDS_API_KEY` gerekir).
@@ -77,7 +90,7 @@ Komutlar depo kökünden çalıştırılır; tüm yollar `model/` klasörüne g�
 ## Modelleme notları
 
 - **Gözlenenler (18):** GSYH, tüketim, yatırım, TÜFE, politika faizi, reel kur, Brent, AB-4 öncü göstergesi, ticari kredi faizi farkı, kredi/GSYH büyümesi (BIS), 12 ay sonrası TÜFE beklentisi (2013 sonrası), sanayide çalışılan saat başına üretim (2009 sonrası), işletme kredisi standartları (TCMB Banka Kredileri Eğilim Anketi); v6'da banka özkaynak/kredi oranı, reel devlet tüketimi, TCMB net döviz pozisyonu (çeyreklik GSYH'ye oranla değişim), döviz tevdiatı payı ve brüt ücret-maaş endeksi (2009 sonrası).
-- **Bloklar ve anahtarlar:** `tr_dsge3.BASE` içindeki `v6_bank`, `v6_mpp`, `v6_fis`, `v6_fx`, `v6_exp`, `v6_wage` anahtarları blokları açıp kapatır; tümü 0 iken model v5'i birebir verir. Bloklar önce ayrı ayrı, sonra birlikte tahmin edilmiştir.
+- **Bloklar ve anahtarlar:** `tr_dsge3.BASE` içindeki `v6_bank`, `v6_mpp`, `v6_fis`, `v6_fx`, `v6_exp`, `v6_wage` anahtarları blokları açıp kapatır; tümü 0 iken model, mal piyasası dengesi ve kredi gözlem denklemi düzeltmeleri dışında v5'tir. Bloklar önce ayrı ayrı, sonra birlikte tahmin edilmiştir.
 - **LP-IV hedefleri:** Para politikası şokunun GSYH, yatırım, kredi, kredi standartları ve kredi faizi farkı üzerindeki LP-IV tepkileri (0, 2, 4, 6, 8. çeyrekler) tahmine endojen önsel olarak girer (Christiano-Trabandt-Walentin 2011).
 - **Mod ve posterior:** 77 parametreli modelde posterior modu (log posterior −2187,2) yüksek fiyat katılığı ve küçük yönetilen fiyat şoku bölgesinde dar bir tepedir; zincirler bu tepeye dönmez, posterior kütlesi yönetilen fiyat şokunun büyük olduğu bölgededir. Raporlanan sonuçlar posterior çekilişlerine dayanır.
 - **Döviz cinsi borç:** Girişimci borcunun ϕ kadarı döviz cinsidir (Céspedes-Chang-Velasco); TL'nin beklenmedik değer kaybı net serveti düşürür.

@@ -1,3 +1,4 @@
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import numpy as np, json, pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

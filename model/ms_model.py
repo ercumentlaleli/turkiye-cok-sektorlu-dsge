@@ -18,7 +18,7 @@ import numpy as np, json, pandas as pd, scipy.linalg as la
 io = json.load(open(f"{MODEL_DIR}/data/io/io32.json"))
 SECT = io["SECTORS"]; K = len(SECT)
 W_D, W_M, W_ME, W_L = (np.array(io[k]) for k in ("w_d", "w_m", "w_me", "w_l"))
-D_INT, S_C, S_X, S_I, S_O = (np.array(io[k]) for k in ("d_int", "s_c", "s_x", "s_i", "s_o"))
+D_INT, S_C, S_X, S_I, S_G, S_O = (np.array(io[k]) for k in ("d_int", "s_c", "s_x", "s_i", "s_g", "s_o"))
 C_DOM = np.array(io["c_dom"]); ALPHA_C = io["alpha_c"]; VA_W = np.array(io["va_w"])
 # Enerji ağırlığı düzeltmesi: temel fiyatlı G-Ç tüketim payları (vergi/marj hariç) enerjinin TÜFE'deki ağırlığını
 # düşük gösteriyor. D35 payı x2, yurt içi rafine ürün payı x10 -> doğrudan enerji ~%7 (+ ithal enerji ~%1).
@@ -67,7 +67,7 @@ def build(p, theta=None, network=True):
                        "piF", b, omx))
     eq({("pi", 0): 1, ("piH", 0): -(1 - ac), ("piF", 0): -ac, ("adm", 0): -1})
     eq({("s", 0): 1, ("s", -1): -1, ("piF", 0): -1, ("piH", 0): 1})
-    eq({("q", 0): 1, ("psi", 0): -1, ("s", 0): -(1 - ac)})
+    eq({("q", 0): 1, ("psi", 0): -1, ("s", 0): -(1 - ac), ("pw", 0): 1})
     eq({("psi", 0): 1, ("psi", -1): -1, ("de", 0): -1, ("piF", 0): 1})
     omq = p.get("om_q", 1.0)   # hibrit UIP (1 = tam ileriye dönük)
     T = {("q", 0): 1, ("q", 1): -omq, ("q", -1): -(1 - omq), ("i", 0): 1, ("pi", 1): -1, ("rstar", 0): -1, ("prem", 0): -1,
@@ -75,7 +75,7 @@ def build(p, theta=None, network=True):
     for k_, v_ in V6["uip"].items(): T[k_] = T.get(k_, 0.0) + v_
     eq(T)
     iy, cy, vpi = _M3.shares(p); gy = V6["gy"]
-    eq({("y", 0): 1 - al, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy, ("ss", 0): -al * et * (2 - al),
+    eq({("y", 0): 1, ("c", 0): -(1 - al) * cy, ("inv", 0): -(1 - al) * iy, ("g", 0): -(1 - al) * gy, ("ss", 0): -al * et * (2 - al),
         ("sp", 0): -al * et, ("ystar", 0): -al})
     # v4: ticaret hacmi göreli fiyatlara gecikmeli uyum gösterir (tr_dsge3'teki tt = (2-α)·ss + sp ile özdeş)
     rt = p.get("rho_tt", 0.0)
@@ -90,15 +90,15 @@ def build(p, theta=None, network=True):
     # --- yatırım, sermaye ve finansal hızlandırıcı (tr_dsge3 ile aynı; yerli mal/TÜFE dönüşümünde αc)
     kp, dk, Sk, z, ge, KN = p["kap"], p["delk"], p["Sk"], p["zeta"], p["gam_e"], p["KN"]
     eq({("y", 0): 1, ("a", 0): -1, ("k", -1): -kp, ("l", 0): -(1 - kp)})
-    eq({("rk", 0): 1, ("w", 0): -1, ("s", 0): -ac, ("l", 0): -1, ("k", -1): 1})
+    eq({("rk", 0): 1, ("w", 0): -1, ("s", 0): -ac, ("pw", 0): -1, ("l", 0): -1, ("k", -1): 1})
     eq({("k", 0): 1, ("k", -1): -(1 - dk), ("inv", 0): -dk, ("mu", 0): -dk * (1 + b) * Sk})
     if p.get("lag_inv", 0):   # v4: yatırım bir çeyrek önceden planlanır
         eq({("xinv", 0): 1, ("xinv", -1): -1 / (1 + b), ("xinv", 1): -b / (1 + b),
-            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 1): -1})
+            ("qk", 1): -1 / ((1 + b) * Sk), ("s", 1): (p["aI"] - al) / ((1 + b) * Sk), ("pw", 1): -1 / ((1 + b) * Sk), ("mu", 1): -1})
         eq({("invu", 0): 1, ("xinv", -1): -1})
     else:
         eq({("invu", 0): 1, ("invu", -1): -1 / (1 + b), ("invu", 1): -b / (1 + b),
-            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("mu", 0): -1})
+            ("qk", 0): -1 / ((1 + b) * Sk), ("s", 0): (p["aI"] - al) / ((1 + b) * Sk), ("pw", 0): -1 / ((1 + b) * Sk), ("mu", 0): -1})
         eq({("xinv", 0): 1, ("invu", 1): -1})
 
     # v5: kredi kısıtlı yatırım. Toplam yatırım = (1-om_c)*kısıtsız (Tobin q) + om_c*kısıtlı; kısıtlı firmaların yatırımı bir
@@ -110,7 +110,7 @@ def build(p, theta=None, network=True):
     tn = p.get("th_n", 0.0)   # limitte net servetin ağırlığı (kalan: teminat değeri qk + k)
     eq({("lc", 0): 1, ("lc", -1): -rL, ("qk", 0): -(1 - rL) * (1 - tn), ("k", 0): -(1 - rL) * (1 - tn), ("n", 0): -(1 - rL) * tn,
         ("spr", 0): (1 - rL) * p.get("kc", 0.0)})
-    eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * ac, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
+    eq({("rke", 0): 1, ("rk", 0): -vpi, ("s", 0): vpi * ac, ("pw", 0): vpi, ("qk", 0): -(1 - vpi), ("qk", -1): 1})
     eq({("rke", 1): 1, ("i", 0): -1, ("pi", 1): 1, ("prem", 0): -z, ("spr", 0): -1})
     rs, ne = p.get("rho_spr", 0.0), p.get("nu_e", 0.0)   # v4: gecikmeli, beklenen faaliyete duyarlı dış finansman primi
     kb_ = V6["kap_b"]   # v6: banka kaldıracı, kalıcı kredi arzı şoku, makroihtiyati araç
@@ -135,6 +135,8 @@ def build(p, theta=None, network=True):
     fx = p.get("phi_fx", 0.0)
     eq({("n", 0): 1, ("rke", 0): -ge * KN, ("i", -1): ge * (KN - 1) * (1 - fx), ("pi", 0): -ge * (KN - 1) * (1 - fx),
         ("rstar", -1): ge * (KN - 1) * fx, ("prem", -1): ge * (KN - 1) * (z + fx), ("nfa", -1): -ge * (KN - 1) * fx * p["chi"],
+        ("prx", -1): ge * (KN - 1) * fx,   # v6 kur primi terimleri (müdahale, rezerv, dolarizasyon) döviz borcunun maliyetine de girer
+       
         ("q", 0): ge * (KN - 1) * fx, ("q", -1): -ge * (KN - 1) * fx,
         ("spr", -1): ge * (KN - 1), ("n", -1): -ge}, {"e_nw": -1})
     _M3.v6_equations(eq, p, cy)
@@ -143,7 +145,7 @@ def build(p, theta=None, network=True):
     # --- yerli fiyat düzeyi normalizasyonu: Σ ĉ_k r_k = 0  (π_H'yi belirler)
     eq({(f"r_{k}", 0): C_DOM[j] for j, k in enumerate(SECT)})
     # --- sektör blokları
-    dl = p["dH"]
+    dl = p["dH"]; g_on = 1.0 if p.get("v6_fis", 0) else 0.0
     for j, k in enumerate(SECT):
         th = theta[j]; lam = (1 - th) * (1 - b * th) / th
         # u_k: sektör k'nın marjinal maliyetinde %'lik şok (λ_k ile geçer); cp: ekonomi geneli enflasyon (maliyet) şoku
@@ -156,11 +158,14 @@ def build(p, theta=None, network=True):
         # katma değer maliyeti: (1-kap)*(yerli mal cinsinden ücret) + kap*(sermaye kirası)
         t[("psi", 0)] = -lam * (W_M[j] + W_ME[j]); t[("s", 0)] = -lam * (W_M[j] + W_ME[j] + W_L[j] * (1 - kp) * ac)
         t[("oil", 0)] = -lam * W_ME[j]; t[("w", 0)] = -lam * W_L[j] * (1 - kp); t[("rk", 0)] = -lam * W_L[j] * kp
-        t[("a", 0)] = lam
+        t[("pw", 0)] = -lam * W_L[j] * (1 - kp)
+        t[("a", 0)] = lam * W_L[j]   # verimlilik yalnızca katma değer maliyetini düşürür (toplulaştırılmış modeldeki (1-gam_m)*a karşılığı)
         eq(t)
         eq({(f"pi_{k}", 0): 1, ("piH", 0): -1, (f"r_{k}", 0): -1, (f"r_{k}", -1): 1})
         ty = {(f"y_{k}", 0): 1, ("c", 0): -S_C[j], ("ss", 0): -S_C[j] * ac * et - S_X[j] * et, ("sp", 0): -S_X[j] * et,
-              ("ystar", 0): -S_X[j], ("inv", 0): -S_I[j], ("y", 0): -S_O[j], (f"r_{k}", 0): p["eps"] * (S_C[j] + S_X[j])}
+              ("ystar", 0): -S_X[j], ("inv", 0): -S_I[j],
+              ("g", 0): -S_G[j] * g_on, ("y", 0): -S_O[j] - S_G[j] * (1 - g_on),   # maliye bloğu kapalıyken kamu talebi GSYH ile hareket eder
+              (f"r_{k}", 0): p["eps"] * (S_C[j] + S_X[j])}
         for i2, k2 in enumerate(SECT):
             ty[(f"y_{k2}", 0)] = ty.get((f"y_{k2}", 0), 0) - D_INT[j, i2]
         eq(ty)

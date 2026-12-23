@@ -102,6 +102,8 @@ def run(draws, E, seed=0):
     res = {sh: {k: np.array(v[k]).reshape(nd, S, HZ) for k in ("PP", "IP")} for sh, v in out.items()}
     return res, {k: np.array(v) for k, v in fit.items()}, {k: np.array(v) for k, v in LAM.items()}
 
+if __name__ == "__main__":
+    import os; os.chdir(MODEL_DIR)   # göreli yollar model/ klasörüne göredir
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "full":
     E = Estimator("2006Q1", "2019Q4")
     D = np.load("s1_draws.npy"); rng = np.random.default_rng(7)

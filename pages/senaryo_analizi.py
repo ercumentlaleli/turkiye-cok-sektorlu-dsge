@@ -8,7 +8,10 @@ import ms_model as M
 
 st.title("Senaryo analizi: modeli canlı çözün")
 st.caption("Para politikası kuralını, girdi-çıktı ağını ve fiyat katılıklarını değiştirerek çok sektörlü modeli yeniden çözer "
-           "(181 denklem, birkaç saniye). Kesikli çizgiler ve işaretler temel senaryoyu (2006–2019 tahmini) gösterir.")
+           "(183 denklem, birkaç saniye). Kesikli çizgiler ve işaretler temel senaryoyu (2006–2019 tahmini) gösterir.")
+
+st.warning("Bu sayfa düzeltilmiş model denklemlerini, düzeltme öncesi tahmin edilmiş parametrelerle çözer. Model yeniden tahmin edilene "
+           "kadar sonuçlar geçicidir ve diğer sayfalardaki (eski denklemlerle üretilmiş) sonuçlardan farklıdır.")
 
 BASE_P = M.base_params()
 THETA0 = M.CALVO.copy()

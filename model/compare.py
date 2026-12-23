@@ -1,4 +1,5 @@
 """SSK (yapısal) vs LP-IV (yarı-yapısal) sektörel tepkilerin karşılaştırılması + ağ etkisi testi."""
+import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import numpy as np, pandas as pd, json, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from scipy import stats
