@@ -7,7 +7,7 @@ tablolarına dayalı 32 sektörlü bir ağ modeline genişletilmiştir (Bouakez-
 Depoda tüm kod, veri, sonuçlar, teknik not (Word) ve etkileşimli bir Streamlit arayüzü bulunur.
 
 > **Yeniden tahmin sürüyor.** 2006–2019 tahmini ve ona bağlı çıktılar (etki-tepkiler, SSK, LP-IV karşılaştırması, çok sektörlü model,
-> gezgin) düzeltilmiş denklemlerle yenilendi. 2023–2026 ve rejim değişkenli sonuçlar ile bu dosyanın "Başlıca sonuçlar" bölümü ve teknik
+> gezgin) ile 2023–2026 tahmini düzeltilmiş denklemlerle yenilendi. Rejim değişkenli sonuçlar, bu dosyanın "Başlıca sonuçlar" bölümü ve teknik
 > not henüz eski denklemlere aittir. Düzeltme öncesi özetler `*_v6a` dosyalarındadır.
 
 ## Denklem düzeltmeleri (yeniden tahmin bekliyor)
