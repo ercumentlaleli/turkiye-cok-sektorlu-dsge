@@ -34,16 +34,27 @@ def solve_ms(plist, Pi, tol=1e-9, maxit=4000, P0=None):
     A0, A1, A2 = (np.stack([m[k] for m in mats]) for k in range(3))
     col = np.where(np.any(A2 != 0, axis=(0, 1)))[0]          # P'nin yalnızca gecikmesi modelde yer alan sütunları sıfırdan farklıdır
     P = np.zeros((S, N, N)) if P0 is None else np.stack(P0)
+    def step(X):   # X: P'nin sıfırdan farklı sütunları (S, N, len(col))
+        G = A1.copy(); G[:, :, col] += A0 @ np.tensordot(Pi, X, axes=1)
+        return -np.linalg.solve(G, A2[:, :, col])
+    # fonksiyonel iterasyon, Anderson hızlandırmasıyla (aynı sabit nokta; son adım her zaman düz iterasyondur)
+    X = P[:, :, col]; dF, dG = [], []; fo = go = None
     for it in range(maxit):
-        EP = np.einsum("sj,jkl->skl", Pi, P[:, :, col]); G = A1.copy(); G[:, :, col] += A0 @ EP
-        Pn = np.zeros_like(P)
-        try: Pn[:, :, col] = -np.linalg.solve(G, A2[:, :, col])
+        try: Xn = step(X)
         except np.linalg.LinAlgError: return None
-        diff = np.max(np.abs(Pn - P)); P = Pn
+        f = (Xn - X).ravel(); g = Xn.ravel(); diff = np.max(np.abs(f))
         if not np.isfinite(diff) or diff > 1e6: return None
-        if diff < tol: break
+        if diff < tol: X = Xn; break
+        if fo is not None: dF.append(f - fo); dG.append(g - go); dF, dG = dF[-8:], dG[-8:]
+        fo, go = f, g
+        if dF and it >= 5 and diff < 0.1:
+            Fm = np.array(dF); A = Fm @ Fm.T
+            gam = np.linalg.lstsq(A + 1e-14 * np.trace(A) * np.eye(len(A)), Fm @ f, rcond=None)[0]
+            g = g - gam @ np.array(dG)
+        X = g.reshape(Xn.shape)
     else:
         return None
+    P = np.zeros((S, N, N)); P[:, :, col] = X
     out = []
     for s in range(S):
         A0, A1, A2, B = mats[s]
@@ -71,12 +82,12 @@ def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
     Pm = [la.solve_discrete_lyapunov(Ts[0], Rs[0] @ Rs[0].T) for _ in range(S)]
     ll = 0.0; filt = np.zeros((T_, S))
     # toplu (batch) hesap: ilk boyut önceki rejim i, ikinci boyut şimdiki rejim j
-    T = np.stack(Ts); Tt = T.transpose(0, 2, 1); RR = np.stack([R @ R.T for R in Rs]); Z = np.stack(Zs); c = np.stack(cs)
+    T = np.stack(Ts); K_ = np.where(np.any(T != 0, axis=(0, 1)))[0]; Tk = T[:, :, K_]; Tkt = Tk.transpose(0, 2, 1); RR = np.stack([R @ R.T for R in Rs]); Z = np.stack(Zs); c = np.stack(cs)
     a = np.stack(a); Pm = np.stack(Pm)
     for t in range(T_):
         ok = ~np.isnan(Y[t]); m = int(ok.sum())
         ap = np.einsum("jkl,il->ijk", T, a)
-        Pp = (T[None] @ Pm[:, None]) @ Tt[None] + RR[None]
+        Pp = (Tk[None] @ Pm[:, None][..., K_[:, None], K_]) @ Tkt[None] + RR[None]
         if m:
             Zt = Z[:, ok]; PZ = Pp @ Zt.transpose(0, 2, 1)[None]                      # (i,j,n,m)
             v = Y[t, ok] - c[None][:, :, ok] - np.einsum("jkl,ijl->ijk", Zt, ap)
@@ -96,7 +107,8 @@ def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
         pr = joint.sum(0); filt[t] = pr
         w = joint / np.maximum(pr, 1e-300)                                            # Kim birleştirmesi
         a = np.einsum("ij,ijn->jn", w, a_new); d = a_new - a[None]
-        Pm = np.einsum("ij,ijkl->jkl", w, P_new, optimize=True) + np.einsum("ij,ijk,ijl->jkl", w, d, d, optimize=True)
+        dt = d.transpose(1, 2, 0)                                                     # (j,n,i)
+        Pm = (w[..., None, None] * P_new).sum(0) + (dt * w.T[:, None, :]) @ dt.transpose(0, 2, 1)
     return ll, filt
 
 
