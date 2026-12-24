@@ -26,16 +26,16 @@ with tabs[0]:
         img(fn, cap)
 
 with tabs[1]:
-    st.markdown("**Genişletilmiş model, v6** (18 gözlenen, 19 şok, 77 tahmin edilen parametre; 2006Ç1–2019Ç4; dört zincir × 68.000 "
+    st.markdown("**Genişletilmiş model, v6** (18 gözlenen, 19 şok, 77 tahmin edilen parametre; 2006Ç1–2019Ç4; dört zincir × 150.000 "
                 "çekiliş). v5'e (yatırım, finansal hızlandırıcı, döviz cinsi firma borcu, borçlu tarafı kredi kanalı, kredi kısıtlı yatırım) altı "
                 "blok eklenmiştir: banka sermayesi ve kalıcı kredi arzı (kredi standartları) şoku, makroihtiyati araç, maliye (kamu tüketimi, "
                 "vergi kuralı, kamu borcu, elden ağza hanehalkları, yönetilen fiyatlar), sterilize döviz müdahalesi, rezervler ve dolarizasyon, "
                 "kısmi güvenilirlik (beklentilerin bir kısmı öğrenmeyle güncellenen algılanan enflasyona bağlı) ve endeksli nominal ücret "
                 "katılığı (asgari ücret şoku). Yeni gözlenenler: banka özkaynak/kredi oranı, reel devlet tüketimi, TCMB net döviz pozisyonu, "
                 "döviz tevdiatı payı, brüt ücret endeksi.")
-    st.info("En yüksek R-hat 1,035. Beklentilerin yalnızca yaklaşık üçte biri rasyoneldir (ω ≈ 0,33); tam güvenilirlik karşı-olgusalında faiz "
-            "şokunun fedakârlık oranı yaklaşık yarıya iner. Geçici TÜFE şoklarını yönetilen fiyat ve dolaylı vergi şoku üstlenmekte, yerli "
-            "fiyat katılığı 0,88'den 0,66'ya inmektedir. \"Önceki model\" sütunu v5 tahminini gösterir.")
+    st.info("En yüksek bölünmüş R-hat 1,027. Beklentilerin yalnızca yaklaşık üçte biri rasyoneldir (ω ≈ 0,31); tam güvenilirlik karşı-olgusalında faiz "
+            "şokunun fedakârlık oranı 2,9'dan 1,7'ye iner. Yönetilen fiyat ve dolaylı vergi şoku TÜFE oynaklığının %21'ini açıklar; yerli "
+            "fiyat katılığı 0,70'tir (v5'te 0,88). \"Önceki model\" sütunu v5 tahminini gösterir.")
     img("lp_fit.png", "Faiz şoku: v6 ve v5 modellerinin LP-IV tepkileriyle karşılaştırılması")
     img("v6_soklar.png", "v6 bloklarının şokları: 1 standart sapmalık şoka tepkiler")
     img("v6_guvenilirlik.png", "Güvenilirliğin rolü: tahmin edilen melez beklentiler ve tam güvenilirlik")
