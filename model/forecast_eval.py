@@ -112,10 +112,12 @@ if __name__ == "__main__" and sys.argv[1] == "run":
     F = FixedEstimator(); OBSN = F.obsn; base = F.base[OBSN]; raw = F.Ydf + base; raw_all, b_ = DE.load_obs("2006Q1", END); raw_full = (raw_all + b_)[OBSN]
     F.H = np.diag([DE.ME_SHARE.get(o, 0) * np.nanvar(F.Ydf[o].loc[:"2019Q4"]) for o in OBSN]) + 1e-8 * np.eye(len(OBSN))
     ssF = F.state_space(np.zeros(len(F.names))); dates = list(F.Ydf.index); rec, paths, info, survey = [], {}, {}, []
+    ref = MS.MSEstimator(); ref.state_space(np.array(json.load(open("ms_mode.json"))["theta"])); P0 = ref.P0   # çözüm iterasyonunun başlangıcı
+    pick = min if len(sys.argv) > 3 and sys.argv[3] == "dusuk" else max   # "dusuk": duyarlılık için ikinci tepe
     for T in ORIGINS:
         fs = sorted(glob.glob(f"fc_mode_{T}_*.json"))
-        md = max((json.load(open(f)) for f in fs), key=lambda q: q["lp"]) if fs else json.load(open("ms_mode.json"))   # dosya yoksa: yalnız deneme
-        E = MS.MSEstimator(end=T); ss = E.state_space(np.array(md["theta"])); iT = dates.index(T); h = min(HMAX, len(dates) - 1 - iT)
+        md = pick((json.load(open(f)) for f in fs), key=lambda q: q["lp"]) if fs else json.load(open("ms_mode.json"))   # dosya yoksa: yalnız deneme
+        E = MS.MSEstimator(end=T); E.P0 = P0; ss = E.state_space(np.array(md["theta"])); iT = dates.index(T); h = min(HMAX, len(dates) - 1 - iT)
         Yf = F.Ydf.values[iT + 1:iT + 1 + h]; hist = raw_full.loc[:T].values
         act = targets(raw_full.values[iT + 1:iT + 1 + h], hist); R = {}
         f1, pr = forecasts(E, ss, E.Y, Yf, npath); f2, _ = forecasts(F, ssF, F.Ydf.loc[:T].values, Yf, 1)
@@ -197,6 +199,6 @@ if __name__ == "__main__" and sys.argv[1] in ("run", "report"):
             if v in ("faiz", "reel_kur") and q == "dis_faiz_kur": continue
             r_ = M_.rmse.loc[v, q]; r_ = r_[r_.index <= 8]; ax.plot(r_.index, r_.values, color=c, ls=ls, lw=1.8, label=SLAB[q])
         ax.set_title(LAB[v], loc="left", color=INK, fontsize=10); ax.set_xlabel("Ufuk (çeyrek)"); ax.set_ylim(0)
-    axes[0, 0].legend(frameon=False, fontsize=8, labelcolor=INK2)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=6, frameon=False, fontsize=8, labelcolor=INK2)
     fig.suptitle("Tahmin hatasının büyüklüğü (hata karelerinin ortalamasının karekökü, puan; düşük olan iyidir)", x=0.01, ha="left", fontsize=11.5, color=INK, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.96)); fig.savefig("fc_3_hata_ufuk.png", dpi=150); plt.close(fig)
+    fig.tight_layout(rect=(0, 0.04, 1, 0.96)); fig.savefig("fc_3_hata_ufuk.png", dpi=150); plt.close(fig)
