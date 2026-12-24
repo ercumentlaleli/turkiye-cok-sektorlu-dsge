@@ -6,8 +6,8 @@ tablolarına dayalı 32 sektörlü bir ağ modeline genişletilmiştir (Bouakez-
 
 Depoda tüm kod, veri, sonuçlar, teknik not (Word) ve etkileşimli bir Streamlit arayüzü bulunur.
 
-> **Teknik not (Word/PDF) eski denklemlere aittir.** Aşağıdaki düzeltmelerden sonra tüm tahminler ve depodaki sonuçlar yenilendi; teknik
-> nottaki sayılar henüz güncellenmedi. Düzeltme öncesi özetler `*_v6a` dosyalarındadır.
+> Aşağıdaki denklem düzeltmelerinden sonra tüm tahminler, sonuçlar ve teknik not (Bölüm 1.4) yenilendi. Düzeltme öncesi özetler
+> `*_v6a` dosyalarındadır.
 
 ## Denklem düzeltmeleri
 
