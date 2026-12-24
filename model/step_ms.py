@@ -1,4 +1,4 @@
-"""Rejim değişkenli model (msdsge.py) tahmini: python step_ms.py mode | pilot <tohum> <çekiliş> | cov | chain <tohum> <çekiliş> [ölçek] | cont <tohum> <ek çekiliş>"""
+"""Rejim değişkenli model (msdsge.py) tahmini: python step_ms.py mode | pilot <tohum> <çekiliş> | cov | chain <tohum> <çekiliş> [ölçek] | cont <tohum> <ek çekiliş> [ölçek]"""
 import os; from pathlib import Path; os.chdir(Path(__file__).resolve().parent)   # göreli yollar model/ klasörüne göredir
 import sys, json, time
 import numpy as np
@@ -44,7 +44,7 @@ elif stage == "cont":   # mevcut zinciri son çekilişten sürdür (modlar aras�
     old = np.load(f"ms_chain{seed}.npy"); n0 = len(old)
     rng = np.random.default_rng(1000 + seed + n0)
     x = old[-1].copy(); lpx = E.logpost(x)
-    draws = np.vstack([old, np.zeros((nd, len(x)))]); acc = 0; t0 = time.time(); scale = 0.42
+    draws = np.vstack([old, np.zeros((nd, len(x)))]); acc = 0; t0 = time.time(); scale = float(sys.argv[4]) if len(sys.argv) > 4 else 0.42
     for it in range(nd):
         y = x + scale * Lc @ rng.standard_normal(len(x)); lpy = E.logpost(y)
         if np.log(rng.uniform()) < lpy - lpx: x, lpx = y, lpy; acc += 1
