@@ -328,15 +328,16 @@ class Estimator:
             else: break
         return best, -bv
 
-    def find_mode_bfgs(self, x0, cov, maxiter=60, verbose=True):
+    def find_mode_bfgs(self, x0, cov, maxiter=60, verbose=True, forward=False):
         """cov ile beyazlatılmış koordinatlarda BFGS (sayısal türev). Çok boyutlu dar tepelerde Nelder-Mead/Powell'dan güvenilirdir;
         birden çok başlangıçtan çalıştırılıp en yükseği alınmalıdır."""
         L = np.linalg.cholesky(cov); x0 = np.array(x0, float); n = len(x0); t0 = time.time()
         f = lambda z: (lambda v: -v if np.isfinite(v) else 1e6)(self.logpost(x0 + L @ z))
         def grad(z, h=1e-3):
+            if forward: f0 = f(z); return np.clip([(f(z + e) - f0) / h for e in h * np.eye(n)], -1e4, 1e4)   # yaklaşık ama yarı maliyetli
             return np.clip([(f(z + e) - f(z - e)) / (2 * h) for e in h * np.eye(n)], -1e4, 1e4)
         z, v = np.zeros(n), f(np.zeros(n))
-        for r in range(6):
+        for r in range(1 if forward else 6):
             q = optimize.minimize(f, z, jac=grad, method="BFGS", options=dict(maxiter=maxiter, gtol=0.01)); d = v - q.fun
             if d > 0: z, v = q.x, q.fun
             if verbose: print(f"BFGS tur {r}: {-v:.3f} ({time.time()-t0:.0f}s)", flush=True)

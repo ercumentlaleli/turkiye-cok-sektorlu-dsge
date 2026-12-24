@@ -30,7 +30,7 @@ S = len(STATES)
 
 def solve_ms(plist, Pi, tol=1e-9, maxit=4000, P0=None):
     """plist: S rejimin parametre sözlükleri; Pi: SxS geçiş matrisi. Döner: [(P_s, Q_s)] veya None."""
-    mats = [M.build(p) for p in plist]
+    S = len(plist); mats = [M.build(p) for p in plist]
     A0, A1, A2 = (np.stack([m[k] for m in mats]) for k in range(3))
     col = np.where(np.any(A2 != 0, axis=(0, 1)))[0]          # P'nin yalnızca gecikmesi modelde yer alan sütunları sıfırdan farklıdır
     P = np.zeros((S, N, N)) if P0 is None else np.stack(P0)
@@ -66,7 +66,7 @@ def solve_ms(plist, Pi, tol=1e-9, maxit=4000, P0=None):
 def expected_inflation(P, Pi, h=4):
     """Her rejim s için E[Σ_{j=1..h} π_{t+j} | z_t, s_t=s] satırı; gelecekteki rejim geçişlerini hesaba katar:
     m_0 = e_π,  m_j(s) = Σ_r Pi[s,r]·m_{j-1}(r)·P_r."""
-    m = [np.eye(N)[IX["pi"]] for _ in range(S)]; tot = [np.zeros(N) for _ in range(S)]
+    S = len(Pi); m = [np.eye(N)[IX["pi"]] for _ in range(S)]; tot = [np.zeros(N) for _ in range(S)]
     for _ in range(h):
         mP = [m[r] @ P[r] for r in range(S)]
         m = [sum(Pi[s, r] * mP[r] for r in range(S)) for s in range(S)]
@@ -75,7 +75,7 @@ def expected_inflation(P, Pi, h=4):
 
 def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None, return_state=False):
     """Ts, Rs, Zs, cs: rejime göre durum geçiş/şok/gözlem matrisleri ve gözlem sabitleri. Döner: log-olabilirlik, düzleştirilmemiş rejim olasılıkları."""
-    n = Ts[0].shape[0]; T_ = len(Y)
+    n = Ts[0].shape[0]; T_ = len(Y); S = len(Ts)
     # başlangıç: rejim 1'in koşulsuz dağılımı
     pr = np.full(S, 1.0 / S) if p0 is None else p0.copy()
     a = [np.zeros(n) for _ in range(S)]
@@ -137,13 +137,16 @@ def default_ms_priors(obsn=()):
         ("sd_mu", 1.4, "invg", 0.5, 4.0), ("sd_nw", 3.5, "invg", 0.5, 4.0)]
 
 class MSEstimator:
+    states = STATES                                    # (politika rejimi, fiyatlama rejimi) çiftleri
+    default_priors = staticmethod(default_ms_priors)
+
     def __init__(self, start="2006Q1", end="2026Q2", priors=None):
         pm = pd.read_csv(MODEL_DIR / "s1_posterior_table.csv", index_col=0).post_mean.to_dict()
         self.p1 = dict(M.BASE); self.p1.update(pm)          # rejim (1,1): 2006–19 posterior ortalaması
         self.obs = [o for o in DE.OBS if o[0] not in DE.V6_OBS or self.p1.get(DE.V6_OBS[o[0]], 0)]   # açık blokların gözlenenleri
         self.obsn = [o[0] for o in self.obs]
         self.Ydf, self.base = load_data(start, end); self.Ydf = self.Ydf[self.obsn]; self.Y = self.Ydf.values
-        self.priors = priors or default_ms_priors(self.obsn); self.names = [q[0] for q in self.priors]
+        self.priors = priors or self.default_priors(self.obsn); self.names = [q[0] for q in self.priors]
         v = np.nanvar(self.Y, axis=0)
         self.H = np.diag([DE.ME_SHARE.get(o, 0) * v[k] for k, o in enumerate(self.obsn)]) + 1e-8 * np.eye(len(self.obsn))
         self.P0 = None
@@ -179,24 +182,27 @@ class MSEstimator:
         self.P0 = [s_[0] for s_ in sol]
         Ts, Rs, Zs, cs = [], [], [], []
         epi = expected_inflation([x[0] for x in sol], Pi)   # anket beklentisi çözümle aynı rejim geçişlerini kullanır
-        Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs, epi4=epi[s]) for s in range(S)]
+        Zf = [DE.obs_matrix(sol[s][0], plist[s], self.obs, epi4=epi[s]) for s in range(len(sol))]
         # durum vektörü [z_t; z_{t-1}(L)]: gözlem denklemlerinde gecikmesi kullanılan değişkenler (L) dışındaki gecikmeler atılır
         # ve z_t içinde ne geçişte ne gözlemde kullanılan değişkenler atılır (olabilirlik aynı)
         L = np.where(np.any([np.any(z[:, N:] != 0, axis=0) for z in Zf], axis=0))[0]; nL = len(L)
         U = np.where(np.any([np.any(z[:, :N] != 0, axis=0) for z in Zf] + [np.any(x[0] != 0, axis=0) for x in sol], axis=0)
                      | np.isin(np.arange(N), L))[0]; nU = len(U)
-        for s, (a, b) in enumerate(STATES):
+        for s, (a, b) in enumerate(self.states):
             P, Q = sol[s]; p = plist[s]
             sds = np.array([p["sd_" + x[2:]] for x in SHOCKS])
             T = np.zeros((nU + nL, nU + nL)); T[:nU, :nU] = P[np.ix_(U, U)]; T[nU + np.arange(nL), np.searchsorted(U, L)] = 1.0
             R = np.zeros((nU + nL, len(SHOCKS))); R[:nU] = (Q * sds)[U]
             Z = np.hstack([Zf[s][:, U], Zf[s][:, N + L]])
-            c = np.zeros(len(self.obsn))
-            if b == 1:
-                for k_, o in enumerate(self.obsn):
-                    if o in NOMINAL: c[k_] = d["off_" + o]
-            Ts.append(T); Rs.append(R); Zs.append(Z); cs.append(c)
+            T, R, Z = self.extend(T, R, Z, d, a, b)
+            Ts.append(T); Rs.append(R); Zs.append(Z); cs.append(self.obs_const(d, a, b))
         return Ts, Rs, Zs, cs, Pi
+
+    def obs_const(self, d, a, b):
+        """Gözlem denklemi sabitleri: yüksek enflasyon rejiminde nominal gözlenenlerin ortalama kayması."""
+        return np.array([d["off_" + o] if b == 1 and o in NOMINAL else 0.0 for o in self.obsn])
+
+    def extend(self, T, R, Z, d, a, b): return T, R, Z   # alt sınıflar ek durum ekleyebilir (msdsge_v7.py: eğilim enflasyonu)
 
     def logpost(self, th):
         lp = self.logprior(th)

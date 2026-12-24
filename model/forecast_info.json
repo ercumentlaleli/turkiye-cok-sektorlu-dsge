@@ -14,9 +14,12 @@
     "dis_faiz_kur": 178,
     "dis_faiz_ps": 600
    },
-   "thH": 0.53,
-   "off_pi": 7.54,
-   "off_i": -0.36
+   "param": {
+    "B2_thH": 0.53,
+    "off_pi": 7.54,
+    "off_i": -0.36,
+    "A2_phi_pi": 0.69
+   }
   },
   "2024Q1": {
    "lp": [
@@ -32,9 +35,12 @@
     "dis_faiz_kur": 254,
     "dis_faiz_ps": 600
    },
-   "thH": 0.59,
-   "off_pi": 7.18,
-   "off_i": 0.39
+   "param": {
+    "B2_thH": 0.59,
+    "off_pi": 7.18,
+    "off_i": 0.39,
+    "A2_phi_pi": 0.72
+   }
   },
   "2024Q2": {
    "lp": [
@@ -50,9 +56,12 @@
     "dis_faiz_kur": 320,
     "dis_faiz_ps": 600
    },
-   "thH": 0.57,
-   "off_pi": 7.36,
-   "off_i": 0.27
+   "param": {
+    "B2_thH": 0.57,
+    "off_pi": 7.36,
+    "off_i": 0.27,
+    "A2_phi_pi": 0.75
+   }
   },
   "2024Q3": {
    "lp": [
@@ -68,9 +77,12 @@
     "dis_faiz_kur": 381,
     "dis_faiz_ps": 600
    },
-   "thH": 0.57,
-   "off_pi": 7.66,
-   "off_i": 0.32
+   "param": {
+    "B2_thH": 0.57,
+    "off_pi": 7.66,
+    "off_i": 0.32,
+    "A2_phi_pi": 0.77
+   }
   },
   "2024Q4": {
    "lp": [
@@ -86,9 +98,12 @@
     "dis_faiz_kur": 397,
     "dis_faiz_ps": 600
    },
-   "thH": 0.63,
-   "off_pi": 7.73,
-   "off_i": 0.64
+   "param": {
+    "B2_thH": 0.63,
+    "off_pi": 7.73,
+    "off_i": 0.64,
+    "A2_phi_pi": 0.77
+   }
   },
   "2025Q1": {
    "lp": [
@@ -104,9 +119,12 @@
     "dis_faiz_kur": 434,
     "dis_faiz_ps": 600
    },
-   "thH": 0.62,
-   "off_pi": 7.56,
-   "off_i": 0.61
+   "param": {
+    "B2_thH": 0.62,
+    "off_pi": 7.56,
+    "off_i": 0.61,
+    "A2_phi_pi": 0.78
+   }
   },
   "2025Q2": {
    "lp": [
@@ -122,9 +140,12 @@
     "dis_faiz_kur": 483,
     "dis_faiz_ps": 600
    },
-   "thH": 0.63,
-   "off_pi": 7.55,
-   "off_i": 0.68
+   "param": {
+    "B2_thH": 0.63,
+    "off_pi": 7.55,
+    "off_i": 0.68,
+    "A2_phi_pi": 0.78
+   }
   },
   "2025Q3": {
    "lp": [
@@ -140,9 +161,12 @@
     "dis_faiz_kur": 500,
     "dis_faiz_ps": 600
    },
-   "thH": 0.11,
-   "off_pi": 6.94,
-   "off_i": 0.41
+   "param": {
+    "B2_thH": 0.11,
+    "off_pi": 6.94,
+    "off_i": 0.41,
+    "A2_phi_pi": 0.8
+   }
   },
   "2025Q4": {
    "lp": [
@@ -158,9 +182,12 @@
     "dis_faiz_kur": 540,
     "dis_faiz_ps": 600
    },
-   "thH": 0.11,
-   "off_pi": 6.88,
-   "off_i": 0.43
+   "param": {
+    "B2_thH": 0.11,
+    "off_pi": 6.88,
+    "off_i": 0.43,
+    "A2_phi_pi": 0.81
+   }
   },
   "2026Q1": {
    "lp": [
@@ -176,9 +203,12 @@
     "dis_faiz_kur": 566,
     "dis_faiz_ps": 600
    },
-   "thH": 0.11,
-   "off_pi": 6.72,
-   "off_i": 0.46
+   "param": {
+    "B2_thH": 0.11,
+    "off_pi": 6.72,
+    "off_i": 0.46,
+    "A2_phi_pi": 0.82
+   }
   }
  },
  "anket": [
