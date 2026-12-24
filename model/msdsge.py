@@ -73,7 +73,7 @@ def expected_inflation(P, Pi, h=4):
         tot = [tot[s] + m[s] for s in range(S)]
     return tot
 
-def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
+def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None, return_state=False):
     """Ts, Rs, Zs, cs: rejime göre durum geçiş/şok/gözlem matrisleri ve gözlem sabitleri. Döner: log-olabilirlik, düzleştirilmemiş rejim olasılıkları."""
     n = Ts[0].shape[0]; T_ = len(Y)
     # başlangıç: rejim 1'in koşulsuz dağılımı
@@ -109,7 +109,7 @@ def kim_filter(Ts, Rs, Zs, cs, H, Pi, Y, p0=None):
         a = np.einsum("ij,ijn->jn", w, a_new); d = a_new - a[None]
         dt = d.transpose(1, 2, 0)                                                     # (j,n,i)
         Pm = (w[..., None, None] * P_new).sum(0) + (dt * w.T[:, None, :]) @ dt.transpose(0, 2, 1)
-    return ll, filt
+    return (ll, filt, a, Pm) if return_state else (ll, filt)   # a, Pm: son çeyrekte rejime göre durum ortalaması ve kovaryansı
 
 
 # ------------------------------------------------------------------ tahmin
